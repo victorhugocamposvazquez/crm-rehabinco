@@ -36,7 +36,7 @@ export function EstudioCliente({
       toast.error(data?.error || "No se ha podido guardar la creatividad.");
       throw new Error(data?.error || "No se ha podido guardar la creatividad.");
     }
-    toast.success("Creatividad guardada en el inmueble.");
+    toast.success(puedeRevisar ? "Diseño guardado en tu carpeta." : "Creatividad guardada en el inmueble.");
   };
 
   const revisar = async (payload: EstudioReviewPayload) => {

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function EstudioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ inmueble?: string; revision?: string }>;
+  searchParams: Promise<{ inmueble?: string; revision?: string; diseno?: string }>;
 }) {
   const params = await searchParams;
   const { inmuebles, agencia } = await cargarEstudio();
@@ -23,6 +23,15 @@ export default async function EstudioPage({
       .eq("id", params.revision)
       .maybeSingle();
     if (data?.propiedad_id === elegido) inicial = publicacionGuardada(data.publicacion) ?? undefined;
+  }
+  if (!inicial && params.diseno && elegido) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("creatividades")
+      .select("propiedad_id, estado")
+      .eq("id", params.diseno)
+      .maybeSingle();
+    if (data?.propiedad_id === elegido) inicial = publicacionGuardada(data.estado) ?? undefined;
   }
   return (
     <div className="estudio-page">

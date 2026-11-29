@@ -298,7 +298,11 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
       {step === 'inmueble' && (
         <main className="estudio-scroll" style={{ padding: '32px 28px 40px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
-            <div><h1 style={{ fontSize: 26, margin: 0, fontWeight: 600 }}>¿De qué inmueble es la publicación?</h1><p style={{ margin: '6px 0 0', color: k.mut, fontSize: 14 }}>Al elegirlo pasas al siguiente paso. Los marcados como no publicables en redes no salen.</p></div>
+            <div>
+              <h1 style={{ fontSize: 26, margin: 0, fontWeight: 600 }}>¿De qué inmueble es la publicación?</h1>
+              <p style={{ margin: '6px 0 0', color: k.mut, fontSize: 14 }}>Al elegirlo pasas al siguiente paso. Los marcados como no publicables en redes no salen.</p>
+              {!modoPrueba ? <Link href="/estudio/disenos" style={{ display: 'inline-block', marginTop: 10, fontSize: 14, fontWeight: 600, color: k.fg }}>Diseños guardados</Link> : null}
+            </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, width: 320, maxWidth: '100%', height: 42, padding: '0 12px', border: `1px solid ${k.line2}`, borderRadius: 11, color: k.mut }}><Search size={16} /><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Referencia, dirección o zona" aria-label="Buscar inmueble" style={{ border: 0, outline: 0, background: 'none', flex: 1, minWidth: 0, fontSize: 14, color: k.fg }} /></label>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 18 }}>
@@ -662,7 +666,11 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
             {veRevisiones && <Link href="/estudio/revisiones" style={{ ...btn, display: 'inline-flex', alignItems: 'center', height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${k.line2}`, fontSize: 13, fontWeight: 600, color: k.fg, textDecoration: 'none' }}>Revisiones</Link>}
             {!modoPrueba && <FootBtn onClick={download} disabled={!!busy}><Download size={16} />{busy === 'export' ? 'Generando…' : `Descargar ${n === 1 ? '1 imagen' : `${n} imágenes`}`}</FootBtn>}
             {!modoPrueba && (puedeRevisar
-              ? <FootBtn primary onClick={pedir} disabled={!!busy}>{busy === 'review' ? 'Enviando…' : 'Pedir revisión'}</FootBtn>
+              ? <>
+                <Link href="/estudio/disenos" style={{ ...btn, display: 'inline-flex', alignItems: 'center', height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${k.line2}`, fontSize: 13, fontWeight: 600, color: k.fg, textDecoration: 'none' }}>Diseños guardados</Link>
+                <FootBtn onClick={save} disabled={!!busy}>{busy === 'export' ? 'Guardando…' : 'Guardar diseño'}</FootBtn>
+                <FootBtn primary onClick={pedir} disabled={!!busy}>{busy === 'review' ? 'Enviando…' : 'Pedir revisión'}</FootBtn>
+              </>
               : <>
                 <FootBtn onClick={save} disabled={!!busy}>Guardar en la ficha</FootBtn>
                 <FootBtn primary onClick={publish} disabled={!!busy}><Instagram size={16} />{busy === 'publish' ? 'Publicando…' : 'Publicar en Instagram'}</FootBtn>

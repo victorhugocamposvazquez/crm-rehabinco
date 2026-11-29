@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { estudioEnPrueba } from "@/lib/auth/roles";
-import { exigirEquipoArchivo } from "@/lib/inmuebles/archivo-servidor";
+import { estudioEnPrueba, ROLES_EQUIPO } from "@/lib/auth/roles";
+import { createClient } from "@/lib/supabase/server";
 import type { CreativeState } from "@/lib/estudio/data";
 import type { FormatId } from "@/lib/estudio/config";
 import type { Json } from "@/lib/supabase/types";
@@ -12,15 +12,23 @@ export const dynamic = "force-dynamic";
 
 const FORMATOS: FormatId[] = ["post", "feed", "reel", "story", "fb"];
 
+const EQUIPO = new Set<string>(ROLES_EQUIPO);
+
 export async function POST(req: Request) {
-  const acceso = await exigirEquipoArchivo();
-  if (acceso.error || !acceso.user) {
-    return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
-  }
-  const { data: perfil } = await acceso.supabase.from("profiles").select("role").eq("id", acceso.user.id).maybeSingle();
-  if (estudioEnPrueba(perfil?.role)) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
+  const { data: perfil } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const role = perfil?.role;
+  if (estudioEnPrueba(role)) {
     return NextResponse.json({ ok: false, error: "Demo only. No se guarda el diseño." }, { status: 403 });
   }
+  if (role !== "marketing" && (typeof role !== "string" || !EQUIPO.has(role))) {
+    return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
+  }
+  const acceso = { supabase, user };
   const form = await req.formData();
   const propiedadId = String(form.get("propiedadId") || "");
   const estadoRaw = String(form.get("estado") || "");
