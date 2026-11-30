@@ -55,7 +55,7 @@ describe("documentos Rehabinco 2026", () => {
       assert.equal(textoTieneDatosConchado(html), false);
       assert.equal(/conchadopuente|B70101449|lopd@/i.test(html), false);
       assert.match(html, /REHABINCO/);
-      assert.match(html, /B22834005/);
+      assert.match(html, /B23834005/);
       assert.match(html, /info@rehabinco\.es/);
       assert.match(html, /664 85 93 06/);
       assert.equal(html.includes("664 859 306"), false);
@@ -357,7 +357,7 @@ describe("documentos Rehabinco 2026", () => {
     assert.equal(textoTieneDatosConchado(sucio), true);
     assert.equal(textoTieneDatosConchado("DON Adrián Conchado, con DNI 12345678A"), false);
     assert.match(sanitizarTextoMarcaConchado(sucio), /info@rehabinco\.es/);
-    assert.match(sanitizarTextoMarcaConchado(sucio), /B22834005/);
+    assert.match(sanitizarTextoMarcaConchado(sucio), /B23834005/);
     assert.equal(textoTieneDatosConchado(sanitizarTextoMarcaConchado(sucio)), false);
     assert.deepEqual(omitirClausulasConchado({ lopd: sucio, cierre: "Y en prueba de conformidad." }), {
       cierre: "Y en prueba de conformidad.",

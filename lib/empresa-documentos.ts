@@ -3,7 +3,7 @@ export const ANIO_DOCUMENTO = 2026;
 
 export const EMPRESA_DOCUMENTOS = {
   razonSocial: "REHABINCO, S.L.",
-  cif: "B22834005",
+  cif: "B23834005",
   direccion: "Rúa da Merced nº 57, Bajo",
   codigoPostal: "15009",
   localidad: "A Coruña",
