@@ -69,15 +69,87 @@
   flex: 0 0 auto;
   overflow: visible;
 }
+.estudio-pasos-movil,
+.estudio-solo-movil,
+.estudio-pestanas-movil { display: none; }
+
 @media (max-width: 819px) {
+  .estudio-pasos { display: none !important; }
+  .estudio-pasos-movil { display: flex !important; }
+  .estudio-paso { padding: 16px !important; }
+  .estudio-buscar { width: 100% !important; }
+  .estudio-cabecera { align-items: stretch !important; }
+  .estudio-galeria,
+  .estudio-formatos { grid-template-columns: 1fr !important; }
+  .estudio-card .estudio-use { opacity: 1 !important; }
+  .estudio-lado { display: none !important; }
+  .estudio-editor-cabeza { display: none !important; }
+  .estudio-tira-titulo { display: none; }
+  .estudio-tira > div { flex-wrap: wrap; }
+  .estudio-solo-movil { display: flex; }
   .estudio-edit { flex-direction: column; }
-  .estudio-side {
+  .estudio-side { display: none !important; }
+  .estudio-edit.con-hoja .estudio-side {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--mobile-nav-h);
+    z-index: 45;
     width: 100%;
-    flex: 0 0 auto;
-    max-height: 42%;
+    max-height: min(68dvh, 520px);
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
   }
+  .estudio-stage > .estudio-editbar { display: none !important; }
+  .estudio-edit.con-controles .estudio-stage > .estudio-editbar {
+    display: flex !important;
+    position: fixed;
+    z-index: 46;
+    left: 0;
+    right: 0;
+    bottom: var(--mobile-nav-h);
+    max-height: 46dvh;
+    overflow: auto;
+    padding: 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .estudio-edit.con-controles .estudio-side {
+    bottom: calc(var(--mobile-nav-h) + 46dvh);
+    max-height: 24dvh;
+  }
+  .estudio-puntos { display: none !important; }
+  .estudio-editbar-fila {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    flex-wrap: wrap !important;
+  }
+  .estudio-editbar-fila > * {
+    width: 100% !important;
+    min-height: 44px;
+  }
+  .estudio-pestanas-movil { display: flex !important; }
+  .estudio-foot {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .estudio-foot-ayuda { display: none; }
+  .estudio-foot button,
+  .estudio-foot a {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+}
+@media (min-width: 820px) {
+  .estudio-pasos-movil,
+  .estudio-solo-movil,
+  .estudio-pestanas-movil,
+  .estudio-cerrar-hoja { display: none !important; }
 }
 
 /* Estudio de creatividades · afinidad de clic en el editor. */

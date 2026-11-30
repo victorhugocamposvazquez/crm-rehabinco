@@ -4,7 +4,7 @@
  * Pasos: Inmueble → Diseño → Editar → Publicar. La vista previa es un botón.
  */
 import Link from "next/link";
-import { useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { ArrowLeft, Bold, Check, ChevronLeft, ChevronRight, Database, Download, Eye, EyeOff, FlipHorizontal, Image as ImageIcon, Instagram, Italic, LayoutTemplate, Palette, Plus, Redo2, RotateCw, Search, Trash2, Undo2, X } from 'lucide-react';
 import { estiloTextoDe, FIELD_LABELS, FORMATS, FUENTES, GOALS, MAX_SLIDES, READONLY_FIELDS, TEMPLATES, THEMES, TIPOS_PUBLICACION, TYPOS, fitBox, templatesForGoal, type EstiloTexto, type FieldKey, type FormatId, type FuenteId, type TemplateId, type ThemeId, type TypoId } from "@/lib/estudio/config";
 import { AGENCIA, anidarEscala, anidarPos, assignPhoto, resolveSlots, type InmuebleEstudio } from "@/lib/estudio/data";
@@ -34,6 +34,17 @@ const pantallas = (n: number) => (n === 1 ? '1 pantalla' : `${n} pantallas`);
 const nombreFoto = (nombre: string, i: number) => (/^foto\s*\d+$/i.test(nombre.trim()) ? String(i + 1) : nombre);
 const TAMANO_MIN = 75;
 const TAMANO_MAX = 170;
+
+function useEstudioAncho() {
+  const [ancho, setAncho] = useState(1200);
+  useEffect(() => {
+    const sync = () => setAncho(window.innerWidth);
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+  return ancho;
+}
 
 function TamanoFuente({ valor, onChange, etiqueta }: { valor: number; onChange: (n: number) => void; etiqueta: string }) {
   const [texto, setTexto] = useState(String(valor));
@@ -105,6 +116,8 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   const [busy, setBusy] = useState<'' | 'export' | 'publish' | 'review'>('');
   const [notaRevision, setNotaRevision] = useState('');
   const [toast, setToast] = useState<{ msg: string; undo?: boolean } | null>(null);
+  const [hoja, setHoja] = useState(false);
+  const ancho = useEstudioAncho();
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dragFrom = useRef(-1);
   const exportRefs = useRef<Partial<Record<FormatId, (HTMLDivElement | null)[]>>>({});
@@ -127,9 +140,12 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   const si = STEPS.findIndex((s) => s[0] === step);
 
   const showToast = (msg: string, undo?: boolean) => { clearTimeout(toastT.current); setToast({ msg, undo }); toastT.current = setTimeout(() => setToast(null), undo ? 6000 : 2400); };
-  const go = (s: Step) => { setStep(s); setSel(''); setAddOpen(false); };
+  const go = (s: Step) => { setStep(s); setSel(''); setAddOpen(false); setHoja(false); };
   const goTo = (i: number) => { setCur(Math.max(0, Math.min(n - 1, i))); setSel(''); setAddOpen(false); };
-  const onSelect = (key: string) => { setSel(key); setAddOpen(false); if (key) setTab(key.startsWith('foto') ? 'fotos' : 'datos'); };
+  const onSelect = (key: string) => { setSel(key); setAddOpen(false); if (key) { setTab(key.startsWith('foto') ? 'fotos' : 'datos'); setHoja(true); } };
+  const abrirHoja = (id: Tab) => { setTab(id); setHoja(true); };
+  const cerrarHoja = () => { setHoja(false); setSel(''); };
+  const moverPantalla = (desde: number, hacia: number) => { P.move(desde, hacia); setCur(hacia); setSel(''); };
 
   // ---- pantallas ----
   const insertAfterCurrent = (t: TemplateId, photo: number | null) => { const at = P.insertAfter(c, makeSlide(t, photo)); setCur(at); setSel(''); setAddOpen(false); };
@@ -231,8 +247,12 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   };
 
   // ---- medidas ----
-  const [gw, gh] = fitBox(pub.format, 220, 268);
-  const [cw, ch] = fitBox(pub.format, 440, 420);
+  const movil = ancho < 820;
+  const [gw, gh] = fitBox(pub.format, movil ? 280 : 220, movil ? 220 : 268);
+  const cajaLienzo = movil ? Math.max(240, ancho - 32) : 440;
+  const altoLienzo = movil ? Math.max(280, Math.min(480, Math.round(ancho * 1.05))) : 420;
+  const [cw, ch] = fitBox(pub.format, cajaLienzo, altoLienzo);
+  const [vwPub, vhPub] = fitBox(pub.format, movil ? 160 : 220, movil ? 200 : 280);
   const peekW = Math.round(cw * .82), peekH = Math.round(ch * .82);
   const [mw, mh] = fitBox(pub.format, 36, 44);
   const [tw, th] = fitBox(pub.format, 76, 76);
@@ -279,7 +299,8 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   return (
     <div className="estudio-shell" style={{ background: k.bg, color: k.fg }}>
       {/* Pasos: cada uno enseña lo ya elegido */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px 8px 16px', borderBottom: `1px solid ${k.line}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', borderBottom: `1px solid ${k.line}` }}>
+      <div className="estudio-pasos" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px 8px 16px', flex: '1 1 auto', minWidth: 0 }}>
       <ol aria-label="Pasos" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flex: '1 1 auto', flexWrap: 'wrap', listStyle: 'none', margin: 0, padding: '4px 0' }}>
         {STEPS.map(([id, lbl], i) => { const on = i === si, done = i < si; return (
           <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -291,21 +312,29 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
           </li>); })}
       </ol>
       {modoPrueba && <span style={{ flex: '0 0 auto', height: 28, padding: '0 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', background: k.chip, color: k.fg, border: `1px solid ${k.line2}` }}>Demo only</span>}
+      </div>
+      <div className="estudio-pasos-movil" style={{ display: 'none', alignItems: 'center', gap: 10, padding: '8px 12px', flex: '1 1 auto', minWidth: 0 }}>
+        <button type="button" onClick={() => si > 0 && go(STEPS[si - 1][0])} disabled={si === 0} aria-label="Paso anterior" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: si === 0 ? .35 : 1 })}><ChevronLeft size={18} /></button>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <b style={{ display: 'block', fontSize: 15 }}>{si + 1} de {STEPS.length} · {modoPrueba && step === 'publicar' ? 'Demo only' : STEPS[si][1]}</b>
+          <span style={{ display: 'block', fontSize: 12.5, color: k.mut, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si > 0 ? stepVal[STEPS[si - 1][0]] : stepHint[step]}</span>
+        </div>
+      </div>
       <AvisosBarra />
       </div>
 
       {/* 1 · Inmueble: elegir avanza solo */}
       {step === 'inmueble' && (
-        <main className="estudio-scroll" style={{ padding: '32px 28px 40px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
+        <main className="estudio-scroll estudio-paso" style={{ padding: '32px 28px 40px' }}>
+          <div className="estudio-cabecera" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
             <div>
               <h1 style={{ fontSize: 26, margin: 0, fontWeight: 600 }}>¿De qué inmueble es la publicación?</h1>
               <p style={{ margin: '6px 0 0', color: k.mut, fontSize: 14 }}>Al elegirlo pasas al siguiente paso. Los marcados como no publicables en redes no salen.</p>
               {!modoPrueba ? <Link href="/estudio/disenos" style={{ display: 'inline-block', marginTop: 10, fontSize: 14, fontWeight: 600, color: k.fg }}>Diseños guardados</Link> : null}
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, width: 320, maxWidth: '100%', height: 42, padding: '0 12px', border: `1px solid ${k.line2}`, borderRadius: 11, color: k.mut }}><Search size={16} /><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Referencia, dirección o zona" aria-label="Buscar inmueble" style={{ border: 0, outline: 0, background: 'none', flex: 1, minWidth: 0, fontSize: 14, color: k.fg }} /></label>
+            <label className="estudio-buscar" style={{ display: 'flex', alignItems: 'center', gap: 8, width: 320, maxWidth: '100%', height: 44, padding: '0 12px', border: `1px solid ${k.line2}`, borderRadius: 11, color: k.mut }}><Search size={16} /><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Referencia, dirección o zona" aria-label="Buscar inmueble" style={{ border: 0, outline: 0, background: 'none', flex: 1, minWidth: 0, fontSize: 16, color: k.fg }} /></label>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 18 }}>
+          <div className="estudio-galeria" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 18 }}>
             {inmueblesVisibles.length === 0 ? <p style={{ gridColumn: '1 / -1', margin: 0, color: k.mut, fontSize: 14 }}>{inmuebles.length === 0 ? 'No hay inmuebles en el Estudio. Los marcados como no publicables en redes no salen.' : 'Ningún inmueble con esa búsqueda.'}</p> : null}
             {inmueblesVisibles.map((p) => (
               <button key={p.id} onClick={() => pickInmueble(p.id)} aria-pressed={p.id === pid} className="estudio-card" style={{ ...btn, display: 'block', borderRadius: 16, overflow: 'hidden', background: k.panel, border: `1.5px solid ${p.id === pid ? k.blue : k.line}` }}>
@@ -323,9 +352,9 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
       {/* 2 · Diseño de la imagen principal. Se empieza con UNA imagen. */}
       {step === 'diseno' && (
-        <main className="estudio-scroll" style={{ padding: '28px 28px 40px' }}>
+        <main className="estudio-scroll estudio-paso" style={{ padding: '28px 28px 40px' }}>
           <h1 style={{ fontSize: 26, margin: '0 0 14px', fontWeight: 600 }}>¿Qué vas a publicar?</h1>
-          <div role="radiogroup" aria-label="Tipo de publicación" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(148px,1fr))', gap: 10, marginBottom: 28 }}>
+          <div className="estudio-formatos" role="radiogroup" aria-label="Tipo de publicación" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(148px,1fr))', gap: 10, marginBottom: 28 }}>
             {TIPOS_PUBLICACION.map((f) => { const on = pub.format === f; const { w, h } = FORMATS[f]; const alto = Math.round(72 * h / w); return (
               <button key={f} role="radio" aria-checked={on} onClick={() => P.edit({ format: f })} style={{ ...btn, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, border: `1.5px solid ${on ? k.blue : k.line2}`, background: on ? 'rgba(76,141,255,.08)' : k.panel }}>
                 <span aria-hidden style={{ width: 36, height: alto, maxHeight: 64, borderRadius: 4, border: `1.5px solid ${on ? k.blue : k.line2}`, background: k.stage, flex: '0 0 auto' }} />
@@ -346,14 +375,14 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
               <ThemeDots value={pub.theme} onPick={(t) => P.edit({ theme: t })} />
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 20 }}>
+          <div className="estudio-galeria" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 20 }}>
             {coverTemplates.map((t) => { const on = pub.slides[0].template === t.id; return (
               <button key={t.id} onClick={() => pickCoverTemplate(t.id)} aria-pressed={on} className="estudio-card" style={{ ...btn, display: 'block', borderRadius: 16, overflow: 'hidden', background: k.panel, border: `1.5px solid ${on ? k.blue : k.line}` }}>
                 <span style={{ ...stage, position: 'relative', display: 'grid', placeItems: 'center', height: 300, padding: 16 }}>
                   <span style={{ display: 'block', lineHeight: 0, boxShadow: '0 14px 34px rgba(0,0,0,.3)' }}><Creative template={t.id} data={buildSlideData(inm, pub, { ...pub.slides[0], template: t.id, hidden: on ? pub.slides[0].hidden : defaultHidden(t.id) })} width={gw} height={gh} /></span>
                   {t.rank < 2 && <span style={{ position: 'absolute', left: 12, top: 12, fontSize: 11.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: k.blue, color: '#fff' }}>{t.rank === 0 ? 'Hecha para esto' : 'Recomendada'}</span>}
                 </span>
-                <span style={{ display: 'block', padding: '12px 15px 14px' }}><span style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ fontSize: 15 }}>{t.nombre}</b><span style={{ fontSize: 12, color: k.mut }}>{t.fotos === 1 ? '1 foto' : `${t.fotos} fotos`}</span></span><span style={{ display: 'block', fontSize: 12.5, color: k.mut, marginTop: 4 }}>{t.desc}</span></span>
+                <span style={{ display: 'block', padding: '12px 15px 14px' }}><span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ fontSize: 15 }}>{t.nombre}</b><span className="estudio-use" style={{ fontSize: 12, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: k.chip }}>Usar</span></span><span style={{ display: 'block', fontSize: 12, color: k.mut, marginTop: 4 }}>{t.fotos === 1 ? '1 foto' : `${t.fotos} fotos`}</span><span style={{ display: 'block', fontSize: 12.5, color: k.mut, marginTop: 4 }}>{t.desc}</span></span>
               </button>); })}
           </div>
         </main>
@@ -361,10 +390,13 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
       {/* 3 · Editar */}
       {step === 'editar' && (
-        <div className="estudio-edit">
-          {/* Panel izquierdo: la pantalla actual */}
+        <div className={`estudio-edit${hoja ? " con-hoja" : ""}${hoja && (selKey || selFoto) ? " con-controles" : ""}`}>
+          {/* Panel izquierdo: la pantalla actual. En el móvil es la hoja inferior. */}
           <aside className="estudio-side">
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '14px 16px 0' }}><span style={{ fontSize: 13, fontWeight: 650 }}>Estudio</span><span style={{ fontSize: 12, color: k.mut }}>Estás editando</span></div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '14px 16px 0' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={{ fontSize: 13, fontWeight: 650 }}>Estudio</span><span style={{ fontSize: 12, color: k.mut }}>Estás editando</span></div>
+              <button type="button" className="estudio-cerrar-hoja" onClick={cerrarHoja} aria-label="Cerrar herramientas" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}` })}><X size={18} /></button>
+            </div>
             <div style={{ padding: '2px 16px 0', fontSize: 16, fontWeight: 600 }}>Pantalla {c + 1}: {label(c)}</div>
             <div role="tablist" style={{ display: 'flex', gap: 2, padding: '8px 12px 0', borderBottom: `1px solid ${k.line}` }}>
               {([['diseno', 'Diseño', LayoutTemplate], ['datos', 'Datos', Database], ['fotos', 'Fotos', ImageIcon], ['estilo', 'Estilo', Palette]] as const).map(([id, l, Icon]) => (
@@ -419,7 +451,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
             if (sel) setSel("");
           }}>
             {addPanel('top')}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0, flexWrap: 'wrap', padding: '10px 16px 0' }}>
+            <div className="estudio-editor-cabeza" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0, flexWrap: 'wrap', padding: '10px 16px 0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button onClick={() => goTo(c - 1)} disabled={c === 0} aria-label="Pantalla anterior" style={iconBtn({ border: `1px solid ${k.line2}`, background: k.panel, opacity: c === 0 ? .35 : 1 })}><ChevronLeft size={17} /></button>
                 <span style={{ fontSize: 13.5, fontWeight: 600, minWidth: 118, textAlign: 'center' }}>Pantalla {c + 1} de {n}</span>
@@ -437,7 +469,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
             {/* Barra de edición: solo cuando hay un texto o una foto elegidos */}
             {(selKey || selFoto) && <div className="estudio-editbar" style={{ display: 'flex', justifyContent: 'center', flexShrink: 0, padding: '8px 16px 0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', width: '100%', padding: '4px 8px', borderRadius: 10, border: `1px solid ${k.blue}`, background: k.panel }}>
+              <div className="estudio-editbar-fila" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', width: '100%', padding: '4px 8px', borderRadius: 10, border: `1px solid ${k.blue}`, background: k.panel }}>
                 {selKey && (<>
                   {READONLY_FIELDS.includes(selKey) ? <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 13, color: k.mut, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selKey === 'precio' ? `${data.f.precio} (se cambia en la ficha)` : 'Automático'}</span>
                     : <input id="estudio-sel" aria-label={FIELD_LABELS[selKey]} value={data.f[selKey]} onChange={(e) => setField(selKey, e.target.value)} style={{ flex: '1 1 auto', minWidth: 0, height: 34, padding: '0 10px', border: `1px solid ${k.line2}`, borderRadius: 8, background: k.bg, color: k.fg, fontSize: 14, outline: 0 }} />}
@@ -514,16 +546,16 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   {/* Pantalla anterior asomando */}
                   {c > 0 ? (
-                    <button onClick={() => goTo(c - 1)} aria-label={`Ir a la pantalla ${c}: ${label(c - 1)}`} className="estudio-peek" style={{ ...btn, position: 'relative', width: 86, height: peekH, overflow: 'hidden', borderRadius: 8, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', opacity: .5 }}>
+                    <button onClick={() => goTo(c - 1)} aria-label={`Ir a la pantalla ${c}: ${label(c - 1)}`} className="estudio-peek estudio-lado" style={{ ...btn, position: 'relative', width: 86, height: peekH, overflow: 'hidden', borderRadius: 8, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', opacity: .5 }}>
                       <span style={{ lineHeight: 0, pointerEvents: 'none' }}><Creative template={pub.slides[c - 1].template} data={slideData[c - 1]} width={peekW} height={peekH} /></span>
                       <NumBadge n={c} style={{ left: 6, top: 6 }} />
                     </button>
-                  ) : <span aria-hidden style={{ width: 86 }} />}
+                  ) : <span aria-hidden className="estudio-lado" style={{ width: 86 }} />}
                   <div role="img" aria-label={`Pantalla ${c + 1} de ${n} en edición`} style={{ lineHeight: 0, boxShadow: `0 24px 60px rgba(0,0,0,.35), 0 0 0 1px ${k.line}` }}>
                     <Creative template={slide.template} data={data} width={cw} height={ch} editable selected={sel} onSelect={onSelect} onText={setField} onMove={(key, p) => P.edit((pubNow) => { const pos = anidarPos(pubNow.pos); return { pos: { ...pos, [pubNow.format]: { ...pos[pubNow.format], [key]: p } } }; }, 'move:' + pub.format + ':' + key)} onEncuadre={(slot, enc) => P.editSlide(c, (s) => ({ encuadre: { ...(s.encuadre ?? {}), [slot]: enc } }), "mover-foto:" + slide.id + ":" + slot)} />
                   </div>
                   {/* Columna derecha: siguiente pantalla o «Añadir después», y debajo «Eliminar pantalla N» apuntando a la actual */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 86, height: ch }}>
+                  <div className="estudio-lado" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 86, height: ch }}>
                     {c < n - 1 ? (
                       <button onClick={() => goTo(c + 1)} aria-label={`Ir a la pantalla ${c + 2}: ${label(c + 1)}`} className="estudio-peek" style={{ ...btn, position: 'relative', flex: 1, minHeight: 0, width: 86, overflow: 'hidden', borderRadius: 8, display: 'flex', alignItems: 'center', opacity: .5 }}>
                         <span style={{ lineHeight: 0, pointerEvents: 'none' }}><Creative template={pub.slides[c + 1].template} data={slideData[c + 1]} width={peekW} height={peekH} /></span>
@@ -545,7 +577,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
                   </div>
                 </div>
                 {/* Puntos para ver cuántas pantallas hay y saltar entre ellas */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="estudio-puntos" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div role="tablist" aria-label="Pantallas de la publicación" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     {pub.slides.map((s, i) => <button key={s.id} role="tab" aria-selected={i === c} aria-label={`Pantalla ${i + 1}: ${label(i)}`} onClick={() => goTo(i)} style={{ ...btn, width: i === c ? 28 : 16, height: 22, display: 'grid', placeItems: 'center' }}><span style={{ width: i === c ? 22 : 8, height: 8, borderRadius: 999, background: i === c ? k.blue : k.dotOff, transition: 'width .15s' }} /></button>)}
                   </div>
@@ -557,20 +589,34 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
             </div>
 
             {/* Una sola barra: miniaturas de la publicación y el alta, sin la tira grande */}
+            <div className="estudio-pestanas-movil" style={{ gap: 6, padding: '8px 12px', borderTop: `1px solid ${k.line}`, overflowX: 'auto' }}>
+              {([['diseno', 'Diseño', LayoutTemplate], ['datos', 'Datos', Database], ['fotos', 'Fotos', ImageIcon], ['estilo', 'Estilo', Palette]] as const).map(([id, l, Icon]) => (
+                <button key={id} type="button" onClick={() => abrirHoja(id)} aria-pressed={hoja && tab === id} style={{ ...btn, display: 'flex', alignItems: 'center', gap: 6, height: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${hoja && tab === id ? k.fg : k.line2}`, background: hoja && tab === id ? k.chip : k.panel, fontSize: 13, fontWeight: 600, flex: '0 0 auto' }}><Icon size={15} />{l}</button>
+              ))}
+              <button type="button" aria-label="Deshacer" onClick={P.undo} disabled={!P.canUndo} style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: P.canUndo ? 1 : .3 })}><Undo2 size={17} /></button>
+              <button type="button" aria-label="Rehacer" onClick={P.redo} disabled={!P.canRedo} style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: P.canRedo ? 1 : .3 })}><Redo2 size={17} /></button>
+            </div>
             <div className="estudio-tira" style={{ borderTop: `1px solid ${k.line}`, background: k.bg, padding: '8px 12px' }}>
               {addPanel('bottom')}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52 }}>
-                <b style={{ flex: '0 0 auto', fontSize: 13.5 }}>Tu publicación</b>
+                <b className="estudio-tira-titulo" style={{ flex: '0 0 auto', fontSize: 13.5 }}>Tu publicación</b>
+                <div className="estudio-solo-movil" style={{ gap: 4, flex: '0 0 auto' }}>
+                  <button type="button" onClick={() => goTo(c - 1)} disabled={c === 0} aria-label="Pantalla anterior" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: c === 0 ? .35 : 1 })}><ChevronLeft size={18} /></button>
+                  <button type="button" onClick={() => c > 0 && moverPantalla(c, c - 1)} disabled={c === 0} aria-label="Mover esta pantalla hacia atrás" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: c === 0 ? .35 : 1 })}><ArrowLeft size={16} /></button>
+                  <button type="button" onClick={() => c < n - 1 && moverPantalla(c, c + 1)} disabled={c >= n - 1} aria-label="Mover esta pantalla hacia delante" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: c >= n - 1 ? .35 : 1 })}><ArrowLeft size={16} style={{ transform: 'scaleX(-1)' }} /></button>
+                  <button type="button" onClick={() => goTo(c + 1)} disabled={c >= n - 1} aria-label="Pantalla siguiente" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: c >= n - 1 ? .35 : 1 })}><ChevronRight size={18} /></button>
+                  {n > 1 ? <button type="button" onClick={removeCurrent} aria-label={`Eliminar la pantalla ${c + 1}`} style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.danger}`, color: k.danger })}><Trash2 size={16} /></button> : null}
+                </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 auto', minWidth: 0, overflowX: 'auto', padding: '4px 2px' }}>
                   {pub.slides.map((s, i) => (
-                    <button key={s.id} onClick={() => goTo(i)} aria-pressed={i === c} aria-label={`Pantalla ${i + 1}: ${label(i)}`} draggable onDragStart={() => { dragFrom.current = i; }} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(i)} title={`${label(i)}. Arrastra para cambiar el orden.`} style={{ ...btn, flex: '0 0 auto', position: 'relative', width: mw + 8, height: mh + 8, borderRadius: 8, border: `2px solid ${i === c ? k.blue : 'transparent'}`, background: k.stage, display: 'grid', placeItems: 'center', cursor: 'grab', lineHeight: 0 }}>
+                    <button key={s.id} onClick={() => goTo(i)} aria-pressed={i === c} aria-label={`Pantalla ${i + 1}: ${label(i)}`} draggable={!movil} onDragStart={() => { dragFrom.current = i; }} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(i)} title={movil ? label(i) : `${label(i)}. Arrastra para cambiar el orden.`} style={{ ...btn, flex: '0 0 auto', position: 'relative', width: mw + 8, height: mh + 8, borderRadius: 8, border: `2px solid ${i === c ? k.blue : 'transparent'}`, background: k.stage, display: 'grid', placeItems: 'center', cursor: movil ? 'pointer' : 'grab', lineHeight: 0 }}>
                       <span style={{ pointerEvents: 'none' }}><Creative template={s.template} data={slideData[i]} width={mw} height={mh} /></span>
                       <span style={{ position: 'absolute', left: -4, top: -4, width: 16, height: 16, borderRadius: '50%', background: i === c ? k.blue : k.panel, color: i === c ? '#fff' : k.fg, border: `1px solid ${k.line2}`, fontSize: 10, fontWeight: 700, display: 'grid', placeItems: 'center', lineHeight: 1 }}>{i + 1}</span>
                     </button>
                   ))}
                 </div>
                 {!full && <button onClick={() => setAddOpen(addOpen === 'bottom' ? false : 'bottom')} aria-expanded={addOpen === 'bottom'} style={{ ...btn, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 12px', borderRadius: 9, border: `1.5px dashed ${addOpen === 'bottom' ? k.blue : k.line2}`, fontSize: 13, fontWeight: 600 }}><Plus size={16} />Añadir</button>}
-                <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="estudio-tira-extra" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, height: 34, padding: '0 11px', borderRadius: 9, background: k.chip, fontWeight: 600, fontSize: 13 }}><Check size={15} />Portada</span>
                   <span style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 9, border: `1px solid ${k.line2}` }}>
                     <button onClick={P.removePhoto} disabled={!P.photoCount} aria-label="Quitar una foto" style={iconBtn({ opacity: P.photoCount ? 1 : .35 })}>−</button>
@@ -589,12 +635,12 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
       {/* 4 · Publicar o descargar */}
       {step === 'publicar' && (
-        <main className="estudio-scroll" style={{ padding: '28px 28px 40px' }}>
+        <main className="estudio-scroll estudio-paso" style={{ padding: '28px 28px 40px' }}>
           <h1 style={{ fontSize: 26, margin: 0, fontWeight: 600 }}>{modoPrueba ? 'Demo only' : 'Publicar o descargar'}</h1>
           <p style={{ margin: '6px 0 18px', color: k.mut, fontSize: 14 }}>{modoPrueba ? 'Así queda el diseño. No se descarga, no se guarda en la ficha y no se publica.' : n === 1 ? `Esta es la imagen que se descarga, en ${fmtName}.` : `Estas ${n} pantallas son las que se descargan, en ${fmtName}.`}</p>
           <div style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 8 }}>
             {pub.slides.map((s, i) => {
-              const [vw, vh] = fitBox(pub.format, 220, 280);
+              const [vw, vh] = [vwPub, vhPub];
               return (
                 <div key={s.id} style={{ flex: '0 0 auto', width: vw + 28 }}>
                   <div style={{ ...stage, display: 'grid', placeItems: 'center', borderRadius: 16, padding: 14, border: `1px solid ${k.line}` }}>
@@ -654,8 +700,8 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
       {/* Barra inferior: «Vista previa» siempre a mano; el botón de la derecha avanza */}
       {step !== 'inmueble' && (
-        <div style={{ position: 'sticky', bottom: 0, zIndex: 30, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 28px', borderTop: `1px solid ${k.line}`, background: k.glass, backdropFilter: 'blur(12px)' }}>
-          <div style={{ flex: '1 1 200px', fontSize: 13, color: k.mut }}>{step === 'diseno' ? 'Al elegir un diseño pasas a editarlo.' : step === 'editar' ? (modoPrueba ? 'Demo only. Los cambios se quedan aquí.' : n === 1 ? 'Una imagen. Los cambios se guardan solos.' : `Carrusel de ${n}: estás en la ${c + 1}. Los cambios se guardan solos.`) : modoPrueba ? 'Demo only. No sale del Estudio.' : `${pantallas(n)} en ${fmtName}.`}</div>
+        <div className="estudio-foot" style={{ position: 'sticky', bottom: 0, zIndex: 30, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 28px', borderTop: `1px solid ${k.line}`, background: k.glass, backdropFilter: 'blur(12px)' }}>
+          <div className="estudio-foot-ayuda" style={{ flex: '1 1 200px', fontSize: 13, color: k.mut }}>{step === 'diseno' ? 'Al elegir un diseño pasas a editarlo.' : step === 'editar' ? (modoPrueba ? 'Demo only. Los cambios se quedan aquí.' : n === 1 ? 'Una imagen. Los cambios se guardan solos.' : `Carrusel de ${n}: estás en la ${c + 1}. Los cambios se guardan solos.`) : modoPrueba ? 'Demo only. No sale del Estudio.' : `${pantallas(n)} en ${fmtName}.`}</div>
           {step === 'diseno' && <FootBtn onClick={() => go('inmueble')}>Cambiar inmueble</FootBtn>}
           {step === 'editar' && <FootBtn onClick={() => go('diseno')}>Ver todos los diseños</FootBtn>}
           {step === 'publicar' && <FootBtn onClick={() => go('editar')}>Seguir editando</FootBtn>}
