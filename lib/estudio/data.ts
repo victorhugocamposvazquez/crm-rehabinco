@@ -32,6 +32,8 @@ export type InmuebleEstudio = {
   fotos: FotoInmueble[];
   /** Próxima visita del calendario, si la hay. */
   visita?: { evento: string; hora: string } | null;
+  /** false cuando está marcado como no publicable en redes. */
+  publicable?: boolean;
 };
 
 /** Datos de agencia. La página del Estudio los rellena con la empresa de Ajustes. */

@@ -16,6 +16,7 @@ export type FilaEstudio = {
   certificado_energetico: string | null;
   comercial_id: string | null;
   user_id: string;
+  publicar_redes?: boolean | null;
 };
 
 export type FotoFila = { id: string; propiedad_id: string; url: string | null; orden: number | null };
@@ -92,5 +93,6 @@ export function mapearInmuebleEstudio(
         tipo: i === 0 ? "ext" : "int",
       })),
     visita: visita ?? null,
+    publicable: fila.publicar_redes !== false,
   };
 }

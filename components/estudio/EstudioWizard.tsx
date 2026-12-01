@@ -124,7 +124,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
 
   const inm = inmuebles.find((i) => i.id === pid);
   const slideData = useMemo(() => (inm ? pub.slides.map((s) => buildSlideData(inm, pub, s)) : []), [inm, pub]);
-  if (!inm) return <p style={{ padding: 32, color: k.mut }}>{inmuebles.length === 0 ? "No hay inmuebles en el Estudio. Los marcados como no publicables en redes no salen." : "No hay inmuebles con fotos para crear una publicación."}</p>;
+  if (!inm) return <p style={{ padding: 32, color: k.mut }}>{inmuebles.length === 0 ? (puedeRevisar ? "No hay inmuebles en el Estudio." : "No hay inmuebles en el Estudio. Los marcados como no publicables en redes no salen.") : "No hay inmuebles con fotos para crear una publicación."}</p>;
 
   const n = pub.slides.length;
   const c = Math.min(cur, n - 1);
@@ -306,7 +306,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
           <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button onClick={() => go(id)} aria-current={on ? 'step' : undefined} style={{ ...btn, display: 'flex', alignItems: 'center', gap: 9, height: 44, padding: '0 14px 0 8px', borderRadius: 999, background: on ? k.chip : 'transparent', color: on || done ? k.fg : k.mut }}>
               <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 700, background: on ? k.prim : done ? k.blue : 'transparent', color: on ? k.primFg : done ? '#fff' : k.mut, border: `1px solid ${on || done ? 'transparent' : k.line2}` }}>{done ? <Check size={15} /> : i + 1}</span>
-              <span style={{ lineHeight: 1.2 }}><span style={{ display: 'block', fontSize: 13.5, fontWeight: 600 }}>{modoPrueba && id === 'publicar' ? 'Demo only' : lbl}</span><span style={{ display: 'block', fontSize: 11.5, opacity: .8, maxWidth: 170, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{done ? stepVal[id] : stepHint[id]}</span></span>
+              <span style={{ lineHeight: 1.2 }}><span style={{ display: 'block', fontSize: 13.5, fontWeight: 600 }}>{modoPrueba && id === 'publicar' ? 'Demo only' : lbl}</span><span style={{ display: 'block', fontSize: 11.5, opacity: .8, maxWidth: 170, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: id === 'inmueble' && inm.publicable === false ? k.danger : undefined }}>{done ? stepVal[id] : stepHint[id]}</span></span>
             </button>
             {i < STEPS.length - 1 && <span aria-hidden style={{ width: 22, height: 2, borderRadius: 2, background: done ? k.blue : k.line2 }} />}
           </li>); })}
@@ -317,7 +317,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
         <button type="button" onClick={() => si > 0 && go(STEPS[si - 1][0])} disabled={si === 0} aria-label="Paso anterior" style={iconBtn({ width: 44, height: 44, border: `1px solid ${k.line2}`, opacity: si === 0 ? .35 : 1 })}><ChevronLeft size={18} /></button>
         <div style={{ minWidth: 0, flex: 1 }}>
           <b style={{ display: 'block', fontSize: 15 }}>{si + 1} de {STEPS.length} · {modoPrueba && step === 'publicar' ? 'Demo only' : STEPS[si][1]}</b>
-          <span style={{ display: 'block', fontSize: 12.5, color: k.mut, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si > 0 ? stepVal[STEPS[si - 1][0]] : stepHint[step]}</span>
+          <span style={{ display: 'block', fontSize: 12.5, color: si > 0 && STEPS[si - 1][0] === 'inmueble' && inm.publicable === false ? k.danger : k.mut, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si > 0 ? stepVal[STEPS[si - 1][0]] : stepHint[step]}</span>
         </div>
       </div>
       <AvisosBarra />
@@ -329,23 +329,27 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
           <div className="estudio-cabecera" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
             <div>
               <h1 style={{ fontSize: 26, margin: 0, fontWeight: 600 }}>¿De qué inmueble es la publicación?</h1>
-              <p style={{ margin: '6px 0 0', color: k.mut, fontSize: 14 }}>Al elegirlo pasas al siguiente paso. Los marcados como no publicables en redes no salen.</p>
+              <p style={{ margin: '6px 0 0', color: k.mut, fontSize: 14 }}>{puedeRevisar ? "Al elegirlo pasas al siguiente paso. Los no publicables en redes salen en rojo." : "Al elegirlo pasas al siguiente paso. Los marcados como no publicables en redes no salen."}</p>
               {!modoPrueba ? <Link href="/estudio/disenos" style={{ display: 'inline-block', marginTop: 10, fontSize: 14, fontWeight: 600, color: k.fg }}>Diseños guardados</Link> : null}
             </div>
             <label className="estudio-buscar" style={{ display: 'flex', alignItems: 'center', gap: 8, width: 320, maxWidth: '100%', height: 44, padding: '0 12px', border: `1px solid ${k.line2}`, borderRadius: 11, color: k.mut }}><Search size={16} /><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Referencia, dirección o zona" aria-label="Buscar inmueble" style={{ border: 0, outline: 0, background: 'none', flex: 1, minWidth: 0, fontSize: 16, color: k.fg }} /></label>
           </div>
           <div className="estudio-galeria" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 18 }}>
-            {inmueblesVisibles.length === 0 ? <p style={{ gridColumn: '1 / -1', margin: 0, color: k.mut, fontSize: 14 }}>{inmuebles.length === 0 ? 'No hay inmuebles en el Estudio. Los marcados como no publicables en redes no salen.' : 'Ningún inmueble con esa búsqueda.'}</p> : null}
-            {inmueblesVisibles.map((p) => (
-              <button key={p.id} onClick={() => pickInmueble(p.id)} aria-pressed={p.id === pid} className="estudio-card" style={{ ...btn, display: 'block', borderRadius: 16, overflow: 'hidden', background: k.panel, border: `1.5px solid ${p.id === pid ? k.blue : k.line}` }}>
+            {inmueblesVisibles.length === 0 ? <p style={{ gridColumn: '1 / -1', margin: 0, color: k.mut, fontSize: 14 }}>{inmuebles.length === 0 ? (puedeRevisar ? 'No hay inmuebles en el Estudio.' : 'No hay inmuebles en el Estudio. Los marcados como no publicables en redes no salen.') : 'Ningún inmueble con esa búsqueda.'}</p> : null}
+            {inmueblesVisibles.map((p) => {
+              const noPublicable = p.publicable === false;
+              return (
+              <button key={p.id} onClick={() => pickInmueble(p.id)} aria-pressed={p.id === pid} className="estudio-card" style={{ ...btn, display: 'block', borderRadius: 16, overflow: 'hidden', background: noPublicable ? k.dangerBg : k.panel, border: `1.5px solid ${noPublicable ? k.danger : p.id === pid ? k.blue : k.line}`, color: noPublicable ? k.danger : undefined }}>
                 <span style={{ display: 'block', aspectRatio: '16/10', backgroundImage: p.fotos[0] ? `url("${p.fotos[0].url}")` : 'none', backgroundSize: 'cover', backgroundPosition: 'center' }} />
                 <span style={{ display: 'block', padding: '14px 16px 16px' }}>
-                  <span style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ fontSize: 12.5, color: k.mut }}>{p.ref}</span><b style={{ fontSize: 17 }}>{eur(p.precio)}</b></span>
-                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, marginTop: 6 }}>{p.titulo}</span>
-                  <span style={{ display: 'block', fontSize: 13, color: k.mut, marginTop: 3 }}>{p.zona} · {p.m2} m² · {p.fotos.length} fotos</span>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ fontSize: 12.5, color: noPublicable ? k.danger : k.mut }}>{p.ref}</span><b style={{ fontSize: 17, color: noPublicable ? k.danger : k.fg }}>{eur(p.precio)}</b></span>
+                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, marginTop: 6, color: noPublicable ? k.danger : k.fg }}>{p.titulo}</span>
+                  <span style={{ display: 'block', fontSize: 13, color: noPublicable ? k.danger : k.mut, marginTop: 3 }}>{p.zona} · {p.m2} m² · {p.fotos.length} fotos</span>
+                  {noPublicable ? <span style={{ display: 'inline-block', marginTop: 8, fontSize: 12, fontWeight: 700, color: k.danger }}>No publicable</span> : null}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </main>
       )}

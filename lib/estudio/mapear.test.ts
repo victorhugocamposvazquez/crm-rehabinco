@@ -37,6 +37,9 @@ describe("estudio", () => {
     assert.equal(inm.zona, "A Coruña");
     assert.equal(inm.agente.iniciales, "IS");
     assert.equal(inm.fotos[0]?.nombre, "Foto 1");
+    assert.equal(inm.publicable, true);
+    const excluido = mapearInmuebleEstudio({ ...fila, publicar_redes: false }, [], null);
+    assert.equal(excluido.publicable, false);
   });
 
   it("el texto de la publicación no menciona un dato oculto", () => {

@@ -5,15 +5,22 @@ import { etiquetaVisita, mapearInmuebleEstudio, type AgenteFila, type FilaEstudi
 
 export async function cargarEstudio() {
   const supabase = await createClient();
-  const { data: filas } = await supabase
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: perfil } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const marketing = perfil?.role === "marketing";
+  const consulta = supabase
     .from("propiedades")
     .select(
-      "id, referencia, titulo, direccion, localidad, tipo_operacion, precio_venta, precio_alquiler, superficie_m2, superficie_construida, habitaciones, banos, certificado_energetico, comercial_id, user_id"
+      "id, referencia, titulo, direccion, localidad, tipo_operacion, precio_venta, precio_alquiler, superficie_m2, superficie_construida, habitaciones, banos, certificado_energetico, comercial_id, user_id, publicar_redes"
     )
-    .eq("publicar_redes", true)
     .is("deleted_at", null)
     .order("updated_at", { ascending: false })
     .limit(300);
+  const { data: filas } = marketing ? await consulta : await consulta.eq("publicar_redes", true);
   const propiedades = (filas ?? []) as FilaEstudio[];
   const ids = propiedades.map((p) => p.id);
   const agenteIds = [...new Set(propiedades.map((p) => p.comercial_id || p.user_id))];
