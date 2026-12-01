@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog } from "@/components/ui/alert-dialog";
-import { PapeleraInmuebles } from "@/components/inmuebles/PapeleraInmuebles";
+import { EnlacePapeleraInmuebles } from "@/components/inmuebles/PapeleraInmuebles";
 import { enviarInmuebleAPapelera } from "@/lib/actions/propiedades-papelera";
 import {
   FILTROS_DH_PROPERTY,
@@ -379,6 +379,7 @@ export default function PropiedadesPage() {
                 Buscar en Catastro
               </Link>
             </Button>
+            <EnlacePapeleraInmuebles tick={papeleraTick} />
             <Button type="button" size="sm" onClick={() => { setOfertanteInicial(undefined); setNuevaOpen(true); }} className="hidden gap-2 min-[820px]:inline-flex">
               <Plus className="h-4 w-4" strokeWidth={1.5} />
               {hayBorrador ? "Continuar borrador" : "Nuevo inmueble"}
@@ -604,13 +605,8 @@ export default function PropiedadesPage() {
               </div>
             )}
           </section>
-          <PapeleraInmuebles tick={papeleraTick} onRestaurado={() => setCargaKey((n) => n + 1)} />
         </div>
       )}
-
-      {!loading && propiedades.length === 0 ? (
-        <PapeleraInmuebles tick={papeleraTick} onRestaurado={() => setCargaKey((n) => n + 1)} />
-      ) : null}
 
       <Sheet
         open={Boolean(selected)}
@@ -652,7 +648,7 @@ export default function PropiedadesPage() {
         title="¿Enviar a la papelera?"
         description={
           aBorrar
-            ? `«${aBorrar.titulo || aBorrar.direccion || aBorrar.referencia || "Inmueble"}» saldrá del stock. Podrás recuperarlo abajo en la papelera.`
+            ? `«${aBorrar.titulo || aBorrar.direccion || aBorrar.referencia || "Inmueble"}» saldrá del stock. Podrás recuperarlo en la papelera.`
             : "El inmueble saldrá del stock. Podrás recuperarlo en la papelera."
         }
         confirmLabel={borrando ? "Enviando…" : "A la papelera"}

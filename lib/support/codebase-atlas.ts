@@ -54,7 +54,7 @@ const ATLAS_POR_MODULO: Record<string, ModuloAtlasEntry> = {
       "RLS: is_equipo() gestiona stock; CatastroUser y Editor no entran. Triggers: propiedades_asignar_referencia(), propiedades_guardar_captador().",
     ],
     falsosBugsComunes: [
-      "Si un inmueble 'ha desaparecido', revisar Papelera al final de /propiedades (el listado filtra deleted_at is null).",
+      "Si un inmueble 'ha desaparecido', entrar en /propiedades/papelera (el listado filtra deleted_at is null).",
       "Para salir en la web pública necesita publicar_web=true, referencia, título, localidad, descripción, precio y estado != 'baja' (aptoParaWeb).",
       "Idealista exige fotos y certificado energético en vivienda/local/oficina antes de sincronizar.",
     ],

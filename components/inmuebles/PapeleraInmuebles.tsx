@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -35,7 +36,37 @@ function fechaCorta(iso: string) {
   return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function PapeleraInmuebles({ tick = 0, onRestaurado }: { tick?: number; onRestaurado?: () => void }) {
+export function EnlacePapeleraInmuebles({ tick = 0 }: { tick?: number }) {
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    const supabase = createClient();
+    void supabase
+      .from("propiedades")
+      .select("id", { count: "exact", head: true })
+      .not("deleted_at", "is", null)
+      .then(({ count }) => setN(count ?? 0));
+  }, [tick]);
+
+  return (
+    <Button asChild size="sm" variant="secondary">
+      <Link href="/propiedades/papelera" className="gap-2" aria-label={n > 0 ? `Papelera, ${n} inmuebles` : "Papelera"}>
+        <Trash2 className="h-4 w-4" strokeWidth={1.7} />
+        Papelera{n > 0 ? ` (${n})` : ""}
+      </Link>
+    </Button>
+  );
+}
+
+export function PapeleraInmuebles({
+  tick = 0,
+  onRestaurado,
+  enPagina = false,
+}: {
+  tick?: number;
+  onRestaurado?: () => void;
+  enPagina?: boolean;
+}) {
   const { user } = useAuth();
   const superadmin = isSuperAdmin(user?.role);
   const [filas, setFilas] = useState<InmueblePapelera[]>([]);
@@ -109,15 +140,28 @@ export function PapeleraInmuebles({ tick = 0, onRestaurado }: { tick?: number; o
   };
 
   return (
-    <section className="mt-8 overflow-hidden rounded-[14px] border border-dashed border-[var(--input)] bg-[var(--surface)]">
+    <section className={`${enPagina ? "mt-6 border-solid border-[var(--border)]" : "mt-8 border-dashed border-[var(--input)]"} overflow-hidden rounded-[14px] border bg-[var(--surface)]`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] px-4 py-3">
         <div className="flex items-center gap-2">
           <Trash2 className="h-4 w-4 text-[var(--text-3)]" strokeWidth={1.8} />
           <div>
-            <h2 className="text-[14px] font-semibold text-foreground">Papelera</h2>
+            <h2 className="text-[14px] font-semibold text-foreground">
+              {enPagina
+                ? cargando
+                  ? "Papelera"
+                  : filas.length === 0
+                    ? "Vacía"
+                    : `${filas.length} inmueble${filas.length === 1 ? "" : "s"}`
+                : "Papelera"}
+            </h2>
             <p className="text-[12px] text-[var(--text-3)]">
-              Inmuebles quitados del stock. Puedes recuperarlos
-              {superadmin ? "; solo tú puedes vaciarla." : "."}
+              {enPagina
+                ? cargando || filas.length === 0
+                  ? "Los inmuebles apartados se ven aquí dentro."
+                  : superadmin
+                    ? "Puedes recuperarlos o vaciarla."
+                    : "Puedes recuperarlos."
+                : `Inmuebles quitados del stock. Puedes recuperarlos${superadmin ? "; solo tú puedes vaciarla." : "."}`}
             </p>
           </div>
         </div>

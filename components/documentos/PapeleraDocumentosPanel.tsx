@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { listarPapeleraDocumentos, resolverPapelera } from "@/lib/actions/papelera";
@@ -56,6 +58,30 @@ export function PapeleraDocumentosPanel({ tipo }: { tipo?: TipoDocumentoPapelera
 
   if (loading) {
     return <p className="px-4 py-8 text-center text-[13px] text-[var(--text-2)]">Cargando…</p>;
+  }
+
+  if (!tipo) {
+    return (
+      <ul>
+        {TIPOS_DOCUMENTO_PAPELERA.map((seccion) => {
+          const n = items.filter((item) => item.tipo === seccion).length;
+          return (
+            <li key={seccion} className="border-b border-[var(--border-row)] last:border-0">
+              <Link
+                href={`/herramientas/papelera?tipo=${seccion}`}
+                className="flex min-h-11 items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--surface-soft)]"
+              >
+                <span className="text-[14px] font-semibold">{TIPO_PAPELERA_LABEL[seccion]}</span>
+                <span className="flex items-center gap-2 text-[13px] text-[var(--text-2)]">
+                  {n}
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.7} aria-hidden />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    );
   }
 
   if (items.length === 0) {
