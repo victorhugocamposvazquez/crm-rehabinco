@@ -30,6 +30,12 @@ export type CitaRejilla = {
   estado: string;
   lugar?: string | null;
   profiles?: { nombre_completo?: string | null; color?: string | null; email?: string | null } | null;
+  propiedades?: {
+    titulo?: string | null;
+    direccion?: string | null;
+    localidad?: string | null;
+    referencia?: string | null;
+  } | null;
 };
 
 export function GuiaHoraCalendario({ minutos }: { minutos: number }) {
@@ -60,6 +66,12 @@ export function EventoCalendarioChip({
         </p>
       </div>
       <p className="truncate text-[12px] font-medium">{cita.titulo}</p>
+      {cita.tipo === "visita" && cita.propiedades ? (
+        <p className="truncate text-[11px] opacity-80">
+          {[cita.propiedades.referencia, cita.propiedades.direccion || cita.propiedades.titulo].filter(Boolean).join(" · ") ||
+            "Inmueble"}
+        </p>
+      ) : null}
     </>
   );
 }

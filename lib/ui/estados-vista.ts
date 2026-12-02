@@ -39,10 +39,12 @@ export function formatFechaCorta(iso: string | null | undefined): string {
   return d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
 }
 
-export function telWhatsApp(telefono: string | null | undefined): string | null {
+export function telWhatsApp(telefono: string | null | undefined, texto?: string | null): string | null {
   if (!telefono) return null;
   const digits = telefono.replace(/\D/g, "");
   if (digits.length < 9) return null;
   const withCc = digits.startsWith("34") ? digits : `34${digits}`;
-  return `https://wa.me/${withCc}`;
+  const base = `https://wa.me/${withCc}`;
+  const mensaje = texto?.trim();
+  return mensaje ? `${base}?text=${encodeURIComponent(mensaje)}` : base;
 }

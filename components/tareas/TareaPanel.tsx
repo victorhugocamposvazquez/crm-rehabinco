@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, Trash2 } from "lucide-react";
+import { CalendarDays, MessageCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { AlertDialog } from "@/components/ui/alert-dialog";
@@ -15,6 +15,8 @@ import { useFichaPeek } from "@/components/crm/FichaPeek";
 import { relacionUno } from "@/lib/citas/citas";
 import { avisarEvento } from "@/lib/alertas/avisar-cliente";
 import { inmuebleDesdeNotasCaptacion } from "@/lib/captacion/portales/contacto";
+import { diaDeVisita, textoWhatsappParteVisita, textoWhatsappVisitaHoy } from "@/lib/citas/whatsapp-visita";
+import { telWhatsApp } from "@/lib/ui/estados-vista";
 import { nombreYApellido } from "@/lib/ui/tokens";
 import { mensajeGuardado } from "@/lib/ui/mensaje-guardado";
 import { cn } from "@/lib/utils";
@@ -44,11 +46,21 @@ export type TareaDetalle = {
   cita_id?: string | null;
   parte_visita_id?: string | null;
   created_at?: string | null;
-  propiedades?: { titulo?: string | null; direccion?: string | null; referencia?: string | null } | null;
+  propiedades?: {
+    titulo?: string | null;
+    direccion?: string | null;
+    localidad?: string | null;
+    referencia?: string | null;
+    habitaciones?: number | null;
+    superficie_m2?: number | null;
+    precio_venta?: number | null;
+    precio_alquiler?: number | null;
+    tipo_operacion?: string | null;
+  } | null;
   clientes?: { nombre?: string | null; telefono?: string | null } | null;
   demandas?: { tipo_operacion?: string | null } | null;
   partes_visita?: { inmueble_direccion?: string | null; fecha_visita?: string | null } | null;
-  cita?: { lugar?: string | null; notas?: string | null } | null;
+  cita?: { tipo?: string | null; lugar?: string | null; empieza?: string | null; notas?: string | null } | null;
   profiles?: { nombre_completo?: string | null; color?: string | null; email?: string | null } | null;
   creador?: { nombre_completo?: string | null; color?: string | null; email?: string | null } | null;
 };
@@ -95,6 +107,11 @@ export function TareaPanel({
   const [editNotaId, setEditNotaId] = useState<string | null>(null);
   const [editNotaTexto, setEditNotaTexto] = useState("");
   const [guardandoNota, setGuardandoNota] = useState(false);
+  const [parteCita, setParteCita] = useState<{
+    visitante_nombre: string | null;
+    inmueble_direccion: string | null;
+    agente_nombre: string | null;
+  } | null>(null);
   const { abrir: abrirFicha } = useFichaPeek();
 
   useEffect(() => {
@@ -207,6 +224,29 @@ export function TareaPanel({
         )
       );
   }, [tarea?.id]);
+
+  useEffect(() => {
+    if (!tarea?.cita_id || tarea.cita?.tipo !== "visita") {
+      setParteCita(null);
+      return;
+    }
+    const supabase = createClient();
+    let cancelado = false;
+    void supabase
+      .from("partes_visita")
+      .select("visitante_nombre, inmueble_direccion, agente_nombre")
+      .eq("cita_id", tarea.cita_id)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelado) setParteCita(data);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [tarea?.cita_id, tarea?.cita?.tipo]);
 
   if (!tarea) return null;
 
@@ -355,6 +395,8 @@ export function TareaPanel({
               className="min-h-[52px] w-full resize-none bg-transparent text-[22px] font-medium leading-tight tracking-[-0.03em] outline-none"
             />
           </div>
+
+          {tarea.cita?.tipo === "visita" ? <VisitaEnTarea tarea={tarea} parte={parteCita} onVerInmueble={() => tarea.propiedad_id && abrirFicha({ tipo: "propiedad", id: tarea.propiedad_id })} /> : null}
 
           <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5">
             <div>
@@ -732,6 +774,93 @@ export function TareaPanel({
         }}
       />
     </Sheet>
+  );
+}
+
+function VisitaEnTarea({
+  tarea,
+  parte,
+  onVerInmueble,
+}: {
+  tarea: TareaDetalle;
+  parte: { visitante_nombre: string | null; inmueble_direccion: string | null; agente_nombre: string | null } | null;
+  onVerInmueble: () => void;
+}) {
+  const inmueble = tarea.propiedades;
+  const localidad =
+    inmueble?.localidad && !inmueble.direccion?.toLowerCase().includes(inmueble.localidad.toLowerCase())
+      ? inmueble.localidad
+      : null;
+  const direccion = [inmueble?.direccion, localidad].filter(Boolean).join(", ");
+  const etiqueta = [inmueble?.referencia, inmueble?.titulo || direccion].filter(Boolean).join(" · ");
+  const alquiler = inmueble?.tipo_operacion === "alquiler";
+  const empieza = tarea.cita?.empieza || (tarea.vence ? `${tarea.vence}T12:00:00` : "");
+  const datos = {
+    empieza: empieza || diaDeVisita(new Date().toISOString()),
+    hoy: diaDeVisita(new Date().toISOString()),
+    lugar: tarea.cita?.lugar,
+    direccion,
+    referencia: inmueble?.referencia,
+    titulo: inmueble?.titulo,
+    habitaciones: inmueble?.habitaciones,
+    metros: inmueble?.superficie_m2,
+    precio: alquiler ? inmueble?.precio_alquiler : (inmueble?.precio_venta ?? inmueble?.precio_alquiler),
+    alquiler,
+    cliente: tarea.clientes?.nombre,
+    comercial: tarea.profiles?.nombre_completo,
+    parte: parte
+      ? { visitante: parte.visitante_nombre, direccion: parte.inmueble_direccion, agente: parte.agente_nombre }
+      : null,
+  };
+  const aviso = textoWhatsappVisitaHoy(datos);
+  const parteTexto = textoWhatsappParteVisita(datos);
+  const avisoHref = telWhatsApp(tarea.clientes?.telefono, aviso);
+  const parteHref = telWhatsApp(tarea.clientes?.telefono, parteTexto);
+
+  return (
+    <div className="mt-5 space-y-3">
+      <div className="rounded-[12px] border border-border bg-[var(--surface-soft)] px-4 py-3">
+        <div className="text-[12px] text-[var(--text-3)]">Inmueble</div>
+        {tarea.propiedad_id && etiqueta ? (
+          <button type="button" onClick={onVerInmueble} className="mt-1 block w-full text-left">
+            <span className="block text-[14px] font-semibold text-accent">{etiqueta}</span>
+            {direccion ? <span className="mt-0.5 block text-[13px] text-[var(--text-2)]">{direccion}</span> : null}
+          </button>
+        ) : (
+          <p className="mt-1 text-[13.5px] text-[var(--text-2)]">{tarea.cita?.lugar?.trim() || "Sin inmueble asociado"}</p>
+        )}
+      </div>
+      <div className="rounded-[12px] border border-border px-4 py-3">
+        <div className="text-[12px] text-[var(--text-3)]">WhatsApp al cliente</div>
+        {tarea.clientes?.telefono?.trim() ? null : (
+          <p className="mt-1 text-[12.5px] text-[var(--text-2)]">Este cliente no tiene teléfono.</p>
+        )}
+        <WhatsappVisita etiqueta="Visita de hoy" texto={aviso} href={avisoHref} />
+        <WhatsappVisita etiqueta="Parte de visita" texto={parteTexto} href={parteHref} />
+      </div>
+    </div>
+  );
+}
+
+function WhatsappVisita({ etiqueta, texto, href }: { etiqueta: string; texto: string; href: string | null }) {
+  const clase = "inline-flex min-h-11 items-center gap-2 rounded-[9px] px-3 text-[13.5px] font-semibold";
+  const cuerpo = (
+    <>
+      <MessageCircle className="h-4 w-4" strokeWidth={1.8} />
+      {etiqueta}
+    </>
+  );
+  return (
+    <div className="mt-3">
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className={`${clase} bg-[var(--green)] text-[var(--on-green)]`}>
+          {cuerpo}
+        </a>
+      ) : (
+        <span className={`${clase} bg-[var(--surface-soft)] text-[var(--text-3)]`}>{cuerpo}</span>
+      )}
+      <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-2)]">{texto}</p>
+    </div>
   );
 }
 
