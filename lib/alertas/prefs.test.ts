@@ -27,10 +27,11 @@ describe("prefs de avisos", () => {
     assert.equal(canalDeTipo("soporte"), "soporte");
   });
 
-  it("marketing solo elige el aviso de sus diseños", () => {
+  it("marketing elige el aviso de sus diseños y el de inmuebles nuevos", () => {
     const canales = canalesVisibles("marketing");
-    assert.deepEqual(canales.map((canal) => canal.id), ["estudio"]);
+    assert.deepEqual(canales.map((canal) => canal.id), ["estudio", "inmuebles"]);
     assert.match(canales[0]!.hint, /aprueba/);
+    assert.match(canales[1]!.hint, /publicable en redes/);
     assert.equal(canalesVisibles("comercial").length, CANALES_AVISO.length);
   });
 

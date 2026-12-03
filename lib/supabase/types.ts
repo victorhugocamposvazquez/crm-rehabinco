@@ -1731,6 +1731,7 @@ export interface Database {
           partes: boolean;
           encargos: boolean;
           estudio: boolean;
+          inmuebles: boolean;
           hora_diaria: number;
           updated_at: string;
         };
@@ -1745,6 +1746,7 @@ export interface Database {
           partes?: boolean;
           encargos?: boolean;
           estudio?: boolean;
+          inmuebles?: boolean;
           hora_diaria?: number;
           updated_at?: string;
         };
@@ -1758,6 +1760,7 @@ export interface Database {
           partes?: boolean;
           encargos?: boolean;
           estudio?: boolean;
+          inmuebles?: boolean;
           hora_diaria?: number;
           updated_at?: string;
         };

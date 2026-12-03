@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { relacionUno, TIPO_CITA_LABEL, type TipoCita } from "@/lib/citas/citas";
 import { canalDeTipo } from "@/lib/alertas/prefs";
+import { inmuebleAvisableAMarketing, textoAvisoInmuebleNuevo } from "@/lib/alertas/avisar-inmueble";
 import { publicarAviso } from "@/lib/alertas/publicar";
 import { horaMadrid } from "@/lib/alertas/ventana";
 
@@ -21,13 +22,14 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Cuerpo | null;
   const tipo = body?.tipo;
   const id = body?.id?.trim();
-  if (!id || (tipo !== "mencion" && tipo !== "cita" && tipo !== "tarea")) {
+  if (!id || (tipo !== "mencion" && tipo !== "cita" && tipo !== "tarea" && tipo !== "inmueble")) {
     return NextResponse.json({ ok: false, error: "Aviso no reconocido." }, { status: 400 });
   }
 
   try {
     if (tipo === "mencion") return await avisarMencion(supabase, user.id, id);
     if (tipo === "cita") return await avisarCita(supabase, user.id, id);
+    if (tipo === "inmueble") return await avisarInmuebleNuevo(user.id, id);
     return await avisarTarea(supabase, user.id, id);
   } catch (error) {
     return NextResponse.json(
@@ -45,6 +47,45 @@ async function nombreDe(userId: string): Promise<string> {
   const email = data?.email?.trim();
   if (email) return email.split("@")[0] ?? "Alguien";
   return "Alguien";
+}
+
+async function avisarInmuebleNuevo(actorId: string, propiedadId: string) {
+  const admin = createAdminClient();
+  const { data: propiedad } = await admin
+    .from("propiedades")
+    .select("id, user_id, comercial_id, titulo, direccion, localidad, referencia, publicar_redes, deleted_at")
+    .eq("id", propiedadId)
+    .maybeSingle();
+  if (!propiedad || propiedad.deleted_at) {
+    return NextResponse.json({ ok: false, error: "Inmueble no encontrado." }, { status: 404 });
+  }
+  if (propiedad.user_id !== actorId && propiedad.comercial_id !== actorId) {
+    return NextResponse.json({ ok: false, error: "Solo quien lo sube puede avisar." }, { status: 403 });
+  }
+  if (!inmuebleAvisableAMarketing(propiedad.publicar_redes)) {
+    return NextResponse.json({ ok: true, avisos: 0, motivo: "no-publicable" });
+  }
+
+  const { data: marketing } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("role", "marketing")
+    .eq("activo", true);
+  const aviso = textoAvisoInmuebleNuevo(propiedad);
+  let avisos = 0;
+  for (const persona of marketing ?? []) {
+    if (!persona.id || persona.id === actorId) continue;
+    const resultado = await publicarAviso({
+      userId: persona.id,
+      clave: `inmueble-nuevo:${propiedad.id}:${persona.id}`,
+      titulo: aviso.titulo,
+      cuerpo: aviso.cuerpo,
+      url: `/estudio?inmueble=${propiedad.id}`,
+      canal: "inmuebles",
+    });
+    if (resultado === "nuevo") avisos += 1;
+  }
+  return NextResponse.json({ ok: true, avisos });
 }
 
 async function avisarMencion(

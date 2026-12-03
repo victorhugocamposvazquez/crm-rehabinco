@@ -25,6 +25,7 @@ import { ZonaArchivosPendientes } from "@/components/inmuebles/ZonaArchivosPendi
 import { Selector } from "@/components/ui/selector";
 import { mensajeGuardado } from "@/lib/ui/mensaje-guardado";
 import { coincideTelefonoBusqueda } from "@/lib/ui/busqueda";
+import { avisarEvento } from "@/lib/alertas/avisar-cliente";
 import { proponerInmuebleADemandas } from "@/lib/demandas/proponer-stock";
 import { siNoDe, triSiNo } from "@/lib/inmuebles/catalogo";
 import { avisoPublicacion } from "@/lib/inmuebles/publicacion";
@@ -166,6 +167,7 @@ export function NuevoInmueblePanel({
       return;
     }
     await proponerInmuebleADemandas(supabase, data.id);
+    avisarEvento("inmueble", data.id);
     const fallosMedia: string[] = [];
     if (pendientesFoto.length || pendientesPlano.length) {
       let media: Awaited<ReturnType<typeof subirArchivosMedia>>["media"] = [];

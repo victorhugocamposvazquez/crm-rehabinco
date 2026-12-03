@@ -17,6 +17,7 @@ const URL_CANAL: Record<CanalAviso, string> = {
   encargos: "/catastro/encargos",
   soporte: "/soporte",
   estudio: "/estudio/revisiones",
+  inmuebles: "/estudio",
 };
 
 const TITULO_CANAL: Record<CanalAviso, (n: number) => string> = {
@@ -30,6 +31,7 @@ const TITULO_CANAL: Record<CanalAviso, (n: number) => string> = {
   encargos: (n) => (n === 1 ? "Nuevo encargo" : `${n} encargos nuevos`),
   soporte: (n) => (n === 1 ? "Actualización de soporte" : `${n} avisos de soporte`),
   estudio: (n) => (n === 1 ? "Revisión del Estudio" : `${n} revisiones del Estudio`),
+  inmuebles: (n) => (n === 1 ? "Nuevo inmueble" : `${n} inmuebles nuevos`),
 };
 
 export function claveDigest(userId: string, dia: string, canal?: CanalAviso): string {
@@ -49,6 +51,7 @@ export function agruparPorCanal(items: ItemAviso[]): Record<CanalAviso, ItemAvis
     encargos: [],
     soporte: [],
     estudio: [],
+    inmuebles: [],
   };
   for (const item of items) grupos[canalDeTipo(item.tipo)].push(item);
   return grupos;

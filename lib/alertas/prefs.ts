@@ -53,7 +53,7 @@ export const CANALES_AVISO = [
   },
 ] as const;
 
-export type CanalAviso = (typeof CANALES_AVISO)[number]["id"];
+export type CanalAviso = (typeof CANALES_AVISO)[number]["id"] | "inmuebles";
 
 const CANAL_ESTUDIO_MARKETING = {
   id: "estudio",
@@ -61,9 +61,15 @@ const CANAL_ESTUDIO_MARKETING = {
   hint: "Cuando se aprueba un diseño o hay que rectificarlo.",
 } as const;
 
-/** Marketing solo recibe la decisión de sus diseños. El resto del equipo ve todos los canales. */
+const CANAL_INMUEBLE_MARKETING = {
+  id: "inmuebles" as const,
+  label: "Inmuebles nuevos",
+  hint: "Cuando se sube un inmueble publicable en redes.",
+};
+
+/** Marketing recibe la decisión de sus diseños y los inmuebles nuevos. El resto del equipo ve todos los canales. */
 export function canalesVisibles(role: Role | null | undefined) {
-  if (role === "marketing") return [CANAL_ESTUDIO_MARKETING];
+  if (role === "marketing") return [CANAL_ESTUDIO_MARKETING, CANAL_INMUEBLE_MARKETING];
   return CANALES_AVISO;
 }
 
@@ -80,13 +86,14 @@ export const PREFS_AVISO_DEFAULT: PrefsAviso = {
   encargos: true,
   soporte: true,
   estudio: true,
+  inmuebles: true,
 };
 
 /** Hora de España del recordatorio diario si la persona no elige otra. */
 export const HORA_DIARIA_DEFECTO = 10;
 
 export const SELECT_PREFS_AVISO =
-  "visitas, recordatorios, agenda, tareas_hoy, tareas_vencidas, menciones, partes, encargos, soporte, estudio, hora_diaria";
+  "visitas, recordatorios, agenda, tareas_hoy, tareas_vencidas, menciones, partes, encargos, soporte, estudio, inmuebles, hora_diaria";
 
 export function horaDiariaDe(row: { hora_diaria?: number | null } | null | undefined): number {
   const hora = row?.hora_diaria;
@@ -106,6 +113,7 @@ export function prefsCompletas(row: Partial<PrefsAviso> | null | undefined): Pre
     encargos: row?.encargos ?? PREFS_AVISO_DEFAULT.encargos,
     soporte: row?.soporte ?? PREFS_AVISO_DEFAULT.soporte,
     estudio: row?.estudio ?? PREFS_AVISO_DEFAULT.estudio,
+    inmuebles: row?.inmuebles ?? PREFS_AVISO_DEFAULT.inmuebles,
   };
 }
 
