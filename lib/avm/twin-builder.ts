@@ -11,6 +11,7 @@ import {
   viaCatastroDesdeCandidato,
   type CartoCandidatoNormalizado,
 } from "./carto-catastro";
+import { municipioIneDesdeRefcat } from "./refcat-municipio";
 import { emptyTwin, type MainType, type PropertyType, type Twin } from "./types";
 
 const TOPE_MS = 3000;
@@ -1163,6 +1164,14 @@ async function ejecutar(input: TwinInput, ctx: TwinCtx, deps: TwinDeps): Promise
       }
     } catch (err) {
       warnings.push(`Código postal: ${aviso(err)}`);
+    }
+  }
+
+  if (!twin.address.municipalityCode) {
+    const ine = municipioIneDesdeRefcat(twin.address.catastralRef);
+    if (ine) {
+      twin.address.municipalityCode = ine;
+      zone.municipalityCode = ine;
     }
   }
 

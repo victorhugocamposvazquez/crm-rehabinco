@@ -375,7 +375,14 @@ export async function valorar(solicitud: SolicitudValoracion, ctx: Ctx): Promise
       };
   const { avisoMunicipioSinRastreo, estadoMercadoMunicipio, mensajeMercadoEnCarga } = await import("./market-loading");
   const { asegurarMercadoMunicipio } = await import("./market-espana");
-  const codigoMercado = built.twin.address.municipalityCode ?? built.zone.municipalityCode;
+  const { municipioIneDesdeRefcat } = await import("./refcat-municipio");
+  const codigoMercado =
+    built.twin.address.municipalityCode ??
+    built.zone.municipalityCode ??
+    municipioIneDesdeRefcat(built.twin.address.catastralRef ?? solicitud.input.catastralRef);
+  if (codigoMercado && !built.twin.address.municipalityCode) {
+    built.twin.address.municipalityCode = codigoMercado;
+  }
   const avisoCarga = await asegurarMercadoMunicipio(ctx.admin, {
     municipalityCode: codigoMercado,
     censusSection: built.twin.address.censusSection ?? built.zone.censusSection,

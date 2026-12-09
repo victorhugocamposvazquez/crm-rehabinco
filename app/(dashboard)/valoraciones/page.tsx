@@ -132,7 +132,7 @@ export default function ValoracionesPage() {
                   : f.property?.main_type || "—"}
               </td>
               <td className="py-2 pr-3 tabular-nums">{f.property?.built_surface ?? "—"}</td>
-              <td className="py-2 pr-3 tabular-nums">{fmtEuros(Number(f.value_mid))}</td>
+              <td className="py-2 pr-3 tabular-nums">{Number(f.value_mid) > 0 ? fmtEuros(Number(f.value_mid)) : "Sin mercado"}</td>
               <td className="py-2 pr-3">
                 <ConfianzaChip valor={f.confidence} />
               </td>

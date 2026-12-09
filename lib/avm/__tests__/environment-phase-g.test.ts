@@ -73,7 +73,7 @@ describe("entorno fase G", () => {
     }, { channel: "crm", propertySource: "manual", geocodingSource: "google" });
     expect(r.environment).toBeNull();
     expect(r.sourcesUsed.find((s) => s.layer === "environment")?.status).toBe("missing");
-    expect(r.valueMid).toBeGreaterThan(0);
+    expect(r.valueMid).toBe(0);
   });
 
   it("con entorno cargado la fuente pasa a primary", async () => {

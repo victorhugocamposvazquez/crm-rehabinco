@@ -320,7 +320,7 @@ export function modeloInformePdf(input: {
   const ppm2 = result.pricePerM2;
   const zona = result.zoneStats;
   const d = descuentoCierre(result);
-  const offer = Math.round(result.valueMid / (1 - d) / 1000) * 1000;
+  const offer = result.valueMid > 0 ? Math.round(result.valueMid / (1 - d) / 1000) * 1000 : 0;
   const pct = Math.round(d * 100);
   const rango =
     result.rangeMethod === "iqr_shrunk"

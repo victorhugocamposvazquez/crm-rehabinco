@@ -45,13 +45,19 @@ export function computeLiveEstimate(twin: Twin, zoneMedianPpm2?: number | null):
     return { low: 0, high: 0, mid: 0, uncertainty: 100, basis: 'country_base' };
   }
 
-  const ppm2 = zoneMedianPpm2 ?? cfg.basePricePerM2;
-  const basis: LiveEstimate['basis'] = zoneMedianPpm2 ? 'zone_median' : 'country_base';
+  // Sin mediana de zona no inventamos el €/m² nacional (2.800): en rural
+  // convierte un piso de ~80k en ~800k. El wizard espera zona o comparables.
+  if (zoneMedianPpm2 == null || !(zoneMedianPpm2 > 0)) {
+    return { low: 0, high: 0, mid: 0, uncertainty: 100, basis: 'country_base' };
+  }
+
+  const ppm2 = zoneMedianPpm2;
+  const basis: LiveEstimate['basis'] = 'zone_median';
 
   // Base: un inmueble "típico" de 100 m²
   let low = round(0.6 * 100 * ppm2);
   let high = round(1.5 * 100 * ppm2);
-  let u = zoneMedianPpm2 ? 60 : 70;
+  let u = 60;
 
   // Tipo
   const typeFactors: Record<MainType, [number, number]> = {

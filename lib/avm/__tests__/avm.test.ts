@@ -38,6 +38,14 @@ describe('estimador en vivo', () => {
     expect(e.uncertainty).toBe(100);
   });
 
+  it('con dirección pero sin mediana de zona no inventa el €/m² nacional', () => {
+    const e = computeLiveEstimate(juanFlorez(), null);
+    expect(e.basis).toBe('country_base');
+    expect(e.mid).toBe(0);
+    expect(e.low).toBe(0);
+    expect(e.high).toBe(0);
+  });
+
   it('la precisión sube con los campos y llega al 100 con todo relleno (piso)', () => {
     expect(computePrecision(emptyTwin())).toBe(0);
     const p = computePrecision(juanFlorez());
@@ -117,13 +125,16 @@ describe('valuate', () => {
     expect(r.sourcesUsed.find((s) => s.layer === 'comparables')?.status).toBe('primary');
   });
 
-  it('sin mercado ni comparables degrada a estimador en vivo y baja la confianza', async () => {
+  it('sin mercado ni comparables no inventa un precio nacional', async () => {
     const r = await valuate(juanFlorez(), {
       zoneStats: async () => null,
       comparables: async () => [],
     }, { channel: 'landing', propertySource: 'manual', geocodingSource: 'postcode_centroid' });
-    expect(r.valueMid).toBeGreaterThan(0);
+    expect(r.valueMid).toBe(0);
+    expect(r.valueLow).toBe(0);
+    expect(r.valueHigh).toBe(0);
     expect(r.confidence).toBeLessThan(40);
+    expect(r.explanation.join(' ')).toMatch(/no se publica un precio/i);
     expect(r.sourcesUsed.find((s) => s.layer === 'market')?.status).toBe('missing');
   });
 

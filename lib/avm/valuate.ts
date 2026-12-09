@@ -99,8 +99,14 @@ export async function valuate(twin: Twin, deps: ValuateDeps, opts: ValuateOption
     const live = computeLiveEstimate(twin, zone?.medianPpm2 ?? null);
     valueMid = live.mid; valueLow = live.low; valueHigh = live.high;
     const surface = twin.builtSurface ?? twin.livingSurface;
-    pricePerM2 = surface ? Math.round(valueMid / surface) : null;
-    explanation.push(`Sin comparables suficientes: estimación por €/m² de zona (${live.basis}) × superficie.`);
+    pricePerM2 = valueMid > 0 && surface ? Math.round(valueMid / surface) : null;
+    if (live.basis === 'country_base' || valueMid <= 0) {
+      explanation.push(
+        'Sin anuncios ni mediana de zona: no se publica un precio. El €/m² nacional inventaba cifras (p. ej. 800.000 € donde el mercado es ~80.000 €).'
+      );
+    } else {
+      explanation.push(`Sin comparables suficientes: estimación por €/m² de zona (${live.basis}) × superficie.`);
+    }
   }
 
   const surface = twin.builtSurface ?? twin.livingSurface;

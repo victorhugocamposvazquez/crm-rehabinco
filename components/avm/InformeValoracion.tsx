@@ -85,10 +85,15 @@ export function InformeValoracion({
     <article className="flex flex-col gap-4" data-testid="informe">
       <InformeAcciones className="min-[820px]:hidden" valuationId={valuationId} />
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="tiles">
-        <Tile label="Valor de cierre" value={fmtEuros(result.valueMid)} foot={`rango ${rangoPie}`} grande />
+        <Tile
+          label="Valor de cierre"
+          value={result.valueMid > 0 ? fmtEuros(result.valueMid) : "Sin mercado local"}
+          foot={result.valueMid > 0 ? `rango ${rangoPie}` : "hace falta anuncios de la zona"}
+          grande
+        />
         <Tile
           label="€/m² ajustado"
-          value={result.pricePerM2 != null ? fmtEurosPorM2(result.pricePerM2) : "—"}
+          value={result.pricePerM2 != null && result.valueMid > 0 ? fmtEurosPorM2(result.pricePerM2) : "—"}
           foot={zona ? `zona ${fmtEurosPorM2(zona.medianPpm2)}` : "sin mediana de zona"}
         />
         <Tile label="Confianza" value={`${result.confidence} %`} foot={`precisión del formulario ${result.precisionScore} %`} />
