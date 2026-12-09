@@ -14,6 +14,7 @@ import { InformeAcciones } from "@/components/avm/InformeAcciones";
 import { hydrateEnvironmentForInforme } from "@/lib/avm/environment-hydrate";
 import { createClient } from "@/lib/supabase/client";
 import type { Environment, Twin, ValuationResult } from "@/lib/avm/types";
+import { motorDesdeInputs, type AjusteManualGuardado } from "@/lib/avm/ajuste-manual";
 import { subtituloInforme, tituloInforme } from "@/lib/avm/ui/labels";
 
 export default function InformePage() {
@@ -30,6 +31,10 @@ export default function InformePage() {
     mesesHistorico: number;
     primerMes: string | null;
     entornoCoverage: import("@/lib/avm/entorno-coverage").EntornoCoverage | null;
+    motorMid: number;
+    motorLow: number;
+    motorHigh: number;
+    ajusteManual: Pick<AjusteManualGuardado, "pct" | "precio"> | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +54,11 @@ export default function InformePage() {
           setError("Esta valoración está en la papelera.");
           return;
         }
-        const inputs = (data.inputs ?? {}) as { twin?: Twin; fieldSources?: Record<string, string> };
+        const inputs = (data.inputs ?? {}) as {
+          twin?: Twin;
+          fieldSources?: Record<string, string>;
+          ajusteManual?: AjusteManualGuardado | null;
+        };
         const twin = inputs.twin ?? ({ address: { formattedAddress: null, lat: null, lng: null, postcode: null, catastralRef: null, countryCode: "es" } } as Twin);
         const zone = data.zone_stats as ValuationResult["zoneStats"];
         let mesesHistorico = 0;
@@ -72,13 +81,18 @@ export default function InformePage() {
         const hydrated = await hydrateEnvironmentForInforme(supabase, twin, storedEnvironment);
         const environment = hydrated.environment;
         const entornoCoverage = hydrated.coverage;
+        const valueMid = Number(data.value_mid);
+        const valueLow = Number(data.value_low);
+        const valueHigh = Number(data.value_high);
+        const pricePerM2 = data.price_per_m2 == null ? null : Number(data.price_per_m2);
+        const motor = motorDesdeInputs(inputs, valueMid, valueLow, valueHigh, pricePerM2);
         const result: ValuationResult = {
           methodVersion: data.method_version,
           operation: data.operation,
-          valueMid: Number(data.value_mid),
-          valueLow: Number(data.value_low),
-          valueHigh: Number(data.value_high),
-          pricePerM2: data.price_per_m2 == null ? null : Number(data.price_per_m2),
+          valueMid,
+          valueLow,
+          valueHigh,
+          pricePerM2,
           rentMonthly: data.rent_monthly == null ? null : Number(data.rent_monthly),
           rentSource: data.rent_source,
           rangeMethod: data.range_method,
@@ -99,6 +113,10 @@ export default function InformePage() {
           mesesHistorico,
           primerMes,
           entornoCoverage,
+          motorMid: motor.motorMid,
+          motorLow: motor.motorLow,
+          motorHigh: motor.motorHigh,
+          ajusteManual: motor.pct != null || motor.precio != null ? { pct: motor.pct, precio: motor.precio } : null,
         });
       });
   }, [id]);
@@ -133,6 +151,39 @@ export default function InformePage() {
           mesesHistoricoZona={dato.mesesHistorico}
           primerMesZona={dato.primerMes}
           entornoCoverage={dato.entornoCoverage}
+          motorMid={dato.motorMid}
+          motorLow={dato.motorLow}
+          motorHigh={dato.motorHigh}
+          ajusteManual={dato.ajusteManual}
+          onAjusteManual={(valores) => {
+            setDato((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    result: {
+                      ...prev.result,
+                      valueMid: valores.valueMid,
+                      valueLow: valores.valueLow,
+                      valueHigh: valores.valueHigh,
+                      pricePerM2: valores.pricePerM2,
+                      explanation: [
+                        ...prev.result.explanation.filter((l) => !l.startsWith("Ajuste manual:")),
+                        ...(valores.ajusteManual
+                          ? [
+                              valores.ajusteManual.precio != null
+                                ? `Ajuste manual: precio fijado en ${valores.ajusteManual.precio.toLocaleString("es-ES")} €.`
+                                : `Ajuste manual: ${Number(valores.ajusteManual.pct) > 0 ? "+" : ""}${valores.ajusteManual.pct} % sobre el valor del motor (${prev.motorMid.toLocaleString("es-ES")} €).`,
+                            ]
+                          : []),
+                      ],
+                    },
+                    ajusteManual: valores.ajusteManual
+                      ? { pct: valores.ajusteManual.pct, precio: valores.ajusteManual.precio }
+                      : null,
+                  }
+                : prev
+            );
+          }}
         />
       ) : !error ? (
         <p className="text-[13px] text-[var(--text-3)]">Cargando informe…</p>

@@ -26,7 +26,9 @@ import type { EntornoCoverage } from "../../lib/avm/entorno-coverage";
 import { MapaValoracion } from "./MapaValoracion";
 import { EntornoInforme, FlagsEntorno } from "./EntornoInforme";
 import { InformeAcciones } from "./InformeAcciones";
+import { AjusteManualValoracion } from "./AjusteManualValoracion";
 import { textoCierre } from "../../lib/avm/notariado";
+import type { AjusteManualGuardado } from "../../lib/avm/ajuste-manual";
 
 export type InformeProps = {
   creada: string;
@@ -37,6 +39,17 @@ export type InformeProps = {
   mesesHistoricoZona?: number;
   primerMesZona?: string | null;
   entornoCoverage?: EntornoCoverage | null;
+  motorMid?: number;
+  motorLow?: number;
+  motorHigh?: number;
+  ajusteManual?: Pick<AjusteManualGuardado, "pct" | "precio"> | null;
+  onAjusteManual?: (valores: {
+    valueMid: number;
+    valueLow: number;
+    valueHigh: number;
+    pricePerM2: number | null;
+    ajusteManual: AjusteManualGuardado | null;
+  }) => void;
 };
 
 const colorEstado: Record<SourceUsed["status"], string> = {
@@ -55,6 +68,11 @@ export function InformeValoracion({
   mesesHistoricoZona = 0,
   primerMesZona = null,
   entornoCoverage = null,
+  motorMid,
+  motorLow,
+  motorHigh,
+  ajusteManual = null,
+  onAjusteManual,
 }: InformeProps) {
   const municipioEntorno =
     twin.address.locality ??
@@ -316,6 +334,18 @@ export function InformeValoracion({
           {result.explanation.map((linea) => humanizarExplicacion(linea, ctx)).join("\n")}
         </pre>
       </section>
+
+      {valuationId && onAjusteManual ? (
+        <AjusteManualValoracion
+          valuationId={valuationId}
+          motorMid={motorMid ?? result.valueMid}
+          motorLow={motorLow ?? result.valueLow}
+          motorHigh={motorHigh ?? result.valueHigh}
+          surfaceM2={twin.builtSurface ?? twin.livingSurface}
+          inicial={{ pct: ajusteManual?.pct ?? null, precio: ajusteManual?.precio ?? null }}
+          onAplicado={onAjusteManual}
+        />
+      ) : null}
     </article>
   );
 }
