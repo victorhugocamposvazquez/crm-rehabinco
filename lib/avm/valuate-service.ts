@@ -190,7 +190,7 @@ export function depsMercado(db: SupabaseClient): ValuateDeps {
         p_municipality_code: twin.address.municipalityCode ?? null,
       });
       if (error) throw new Error(error.message);
-      return environmentFromAvmRpc(data);
+      return environmentFromAvmRpc(data, twin.address.municipalityCode);
     },
   };
 }

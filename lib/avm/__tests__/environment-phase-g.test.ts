@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { buildEnvironment, ENV_RULES_VERSION, type RawEnvironment } from "../environment";
+import { buildEnvironment, conCriminalidadSiFalta, ENV_RULES_VERSION, type RawEnvironment } from "../environment";
 import { clasificarCentroDocente } from "../centros-docentes";
 import { fmtNumero } from "../ui/format";
 import { etiquetaMetodoAlquiler } from "../ui/labels";
@@ -87,8 +87,8 @@ describe("entorno fase G", () => {
     expect(r.sourcesUsed.find((s) => s.layer === "environment")?.status).toBe("primary");
   });
 
-  it("env-1.1 puntúa bus, supermercado, parque y colegio, y el bar no es ocio nocturno", () => {
-    expect(ENV_RULES_VERSION).toBe("env-1.1");
+  it("env-1.2 puntúa bus, supermercado, parque y colegio, y el bar no es ocio nocturno", () => {
+    expect(ENV_RULES_VERSION).toBe("env-1.2");
     const env = buildEnvironment({
       nearest: [
         { layer: "gtfs_stop", category: "bus", sense: "positive", name: "Juan Flórez", props: { respaldo_gtfs: true }, distance_m: 120 },
@@ -152,5 +152,33 @@ describe("entorno fase G", () => {
     expect(etiquetaMetodoAlquiler("comparables-1.1", "comparables")).toBe("comparables de alquiler");
     expect(fmtNumero(1030)).toBe("1.030");
     expect(fmtNumero(1150)).toBe("1.150");
+  });
+
+  it("en zona dispersa cuenta comercio, parque y farmacia a 2–3 km", () => {
+    const env = buildEnvironment({
+      nearest: [
+        { layer: "osm_poi", category: "sport", sense: "positive", name: "Campo de Fútbol", props: {}, distance_m: 227 },
+        { layer: "osm_poi", category: "park", sense: "positive", name: "A Horta", props: {}, distance_m: 1576 },
+        { layer: "osm_poi", category: "shop", sense: "positive", name: "Morena", props: {}, distance_m: 1598 },
+        { layer: "osm_poi", category: "pharmacy", sense: "positive", name: "Farmacia", props: {}, distance_m: 2892 },
+        { layer: "gtfs_stop", category: "bus", sense: "positive", name: null, props: {}, distance_m: 2829 },
+      ],
+      counts_500m: { sport: 1 },
+    });
+    expect(env.positives.map((p) => p.indicator)).toEqual(
+      expect.arrayContaining(["osm_poi:sport", "osm_poi:park", "osm_poi:shop", "osm_poi:pharmacy", "gtfs_stop:bus"]),
+    );
+    expect(env.flags.some((f) => f.indicator === "zone_mark:disperso")).toBe(true);
+  });
+
+  it("si Interior no publica el municipio, lo deja escrito", () => {
+    const base = buildEnvironment({
+      nearest: [
+        { layer: "osm_poi", category: "sport", sense: "positive", name: "Campo", props: {}, distance_m: 200 },
+      ],
+      counts_500m: { sport: 1 },
+    });
+    const con = conCriminalidadSiFalta(base, "27013");
+    expect(con?.flags.some((f) => /no publica cifra/i.test(f.label))).toBe(true);
   });
 });

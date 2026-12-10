@@ -1145,6 +1145,45 @@ async function ejecutar(input: TwinInput, ctx: TwinCtx, deps: TwinDeps): Promise
     }
   }
 
+  // Catastro a veces trae dirección sin centroide (rústicas). Sin coords no hay entorno.
+  if (lat == null || lng == null) {
+    const pista =
+      twin.address.formattedAddress ||
+      [twin.address.route, twin.address.streetNumber, twin.address.postcode, twin.address.locality]
+        .filter(Boolean)
+        .join(", ");
+    if (pista) {
+      try {
+        geo = await deps.geocodeCartociudad(pista);
+        if (geo) geocodingSource = "cartociudad";
+      } catch (err) {
+        warnings.push(`CartoCiudad (tras Catastro): ${aviso(err)}`);
+      }
+      if (!geo) {
+        try {
+          geo = await deps.geocodeGoogle(pista);
+          if (geo) geocodingSource = "google";
+        } catch (err) {
+          warnings.push(`Google (tras Catastro): ${aviso(err)}`);
+        }
+      }
+      if (!geo && twin.address.postcode) {
+        try {
+          geo = await deps.postcodeCentroid(twin.address.postcode);
+          if (geo) geocodingSource = "postcode_centroid";
+        } catch (err) {
+          warnings.push(`Código postal (tras Catastro): ${aviso(err)}`);
+        }
+      }
+      if (geo) {
+        lat = geo.lat;
+        lng = geo.lng;
+        twin.address.lat = lat;
+        twin.address.lng = lng;
+      }
+    }
+  }
+
   const zone = { censusSection: null as string | null, municipalityCode: null as string | null, postcode: twin.address.postcode };
   if (lat != null && lng != null) {
     try {

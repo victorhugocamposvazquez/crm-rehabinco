@@ -1,4 +1,4 @@
-import { buildEnvironment, type RawEnvironment } from "./environment";
+import { buildEnvironment, conCriminalidadSiFalta, type RawEnvironment } from "./environment";
 import type { Environment } from "./types";
 
 export type AvmEnvironmentRpc = {
@@ -10,16 +10,22 @@ export type AvmEnvironmentRpc = {
 };
 
 /** Convierte la salida de avm_environment() en Environment; null solo si no hay ningún dato. */
-export function environmentFromAvmRpc(data: unknown): Environment | null {
+export function environmentFromAvmRpc(
+  data: unknown,
+  municipalityCode?: string | null,
+): Environment | null {
   const payload = (data ?? null) as AvmEnvironmentRpc | null;
   if (!payload) return null;
   const nearest = Array.isArray(payload.nearest) ? payload.nearest : [];
   const counts = payload.counts_500m ?? {};
   if (!nearest.length && !Object.keys(counts).length && !payload.meta?.has_osm) return null;
-  return buildEnvironment({
-    nearest,
-    counts_500m: counts,
-    counts_300m: payload.counts_300m,
-    counts_100m: payload.counts_100m,
-  });
+  return conCriminalidadSiFalta(
+    buildEnvironment({
+      nearest,
+      counts_500m: counts,
+      counts_300m: payload.counts_300m,
+      counts_100m: payload.counts_100m,
+    }),
+    municipalityCode,
+  );
 }

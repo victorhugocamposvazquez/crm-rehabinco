@@ -9,7 +9,19 @@
 import { etiquetaCriminalidad } from './crime-rate';
 import type { Environment, EnvironmentItem } from './types';
 
-export const ENV_RULES_VERSION = 'env-1.1';
+export const ENV_RULES_VERSION = 'env-1.2';
+
+/** En rural/disperso casi nada entra en los radios de ciudad; ampliamos a 2–3 km. */
+function zonaDispersa(rows: NearestRow[]): boolean {
+  const utiles = rows.filter((r) => {
+    const c = r.category ?? '';
+    return (
+      r.distance_m <= 600 &&
+      ['bus', 'rail', 'supermarket', 'shop', 'school', 'nursery', 'kindergarten', 'health', 'health_center', 'pac', 'hospital', 'pharmacy', 'park', 'beach', 'sport'].includes(c)
+    );
+  });
+  return utiles.length < 3;
+}
 
 interface NearestRow {
   layer: string;
@@ -206,6 +218,53 @@ export function buildEnvironment(raw: RawEnvironment): Environment {
     sumar(score, positives, deporte, ETIQUETA.sport, 2, 'positive');
   }
 
+  // Zona dispersa (p. ej. Cervo): mostrar servicios a 2–3 km que el radio urbano deja fuera.
+  if (zonaDispersa(rows)) {
+    const antes = positives.length;
+    const ya = new Set(positives.map((p) => p.indicator.split(':')[1] ?? p.indicator));
+    const ampliar = (
+      pred: (row: NearestRow) => boolean,
+      categoria: string,
+      clave: string,
+      maxM: number,
+      puntos: number,
+    ) => {
+      if (ya.has(clave)) return;
+      const hit = closest(rows, (r) => pred(r) && r.distance_m <= maxM);
+      if (!hit) return;
+      sumar(score, positives, hit, categoria, puntos, 'positive', `Zona dispersa: se cuenta hasta ${maxM} m`);
+      ya.add(clave);
+    };
+    ampliar((r) => r.category === 'bus', ETIQUETA.bus, 'bus', 3000, 2);
+    ampliar((r) => r.category === 'supermarket', ETIQUETA.supermarket, 'supermarket', 3000, 2);
+    ampliar((r) => r.category === 'shop', ETIQUETA.shop, 'shop', 3000, 2);
+    ampliar((r) => r.category === 'pharmacy', ETIQUETA.pharmacy, 'pharmacy', 3000, 2);
+    ampliar((r) => r.category === 'park', ETIQUETA.park, 'park', 2500, 2);
+    ampliar(
+      (r) => r.category === 'health_center' || r.category === 'health' || r.category === 'pac',
+      ETIQUETA.health_center,
+      'health',
+      3000,
+      2,
+    );
+    ampliar(
+      (r) => r.layer === 'school' && r.category !== 'nursery' && r.category !== 'kindergarten',
+      ETIQUETA.school,
+      'school',
+      3000,
+      2,
+    );
+    ampliar((r) => r.category === 'sport', ETIQUETA.sport, 'sport', 2000, 1);
+    if (positives.length > antes) {
+      flags.push({
+        indicator: 'zone_mark:disperso',
+        label: 'Entorno en zona dispersa: se miran servicios hasta 2–3 km (en ciudad el radio es más corto).',
+        sense: 'info',
+        source: 'Conocimiento local',
+      });
+    }
+  }
+
   const pubs = raw.counts_100m?.nightlife
     ?? rows.filter((r) => r.category === 'nightlife' && r.distance_m <= 100).length;
   if (pubs > 0) {
@@ -300,6 +359,16 @@ export function buildEnvironment(raw: RawEnvironment): Environment {
       continue;
     }
     if (row.layer === 'crime_municipality') {
+      if (row.props.clear === true || row.props.missing === true) {
+        flags.push({
+          indicator: 'crime_municipality',
+          label:
+            'Criminalidad municipal: Interior no publica cifra para este municipio (suele cubrir solo ciudades mayores).',
+          sense: 'info',
+          source: ORIGEN.crime_municipality,
+        });
+        continue;
+      }
       const rateN = Number(row.props.rate_per_1000);
       const peerN = Number(row.props.peer_avg);
       if (!Number.isFinite(rateN) || rateN < 0 || rateN > 200) continue;
@@ -340,4 +409,28 @@ export function buildEnvironment(raw: RawEnvironment): Environment {
 /** Filas RPC de capas sin distancia → banderas. */
 export function flagsFromNearest(nearest: NearestRow[]): EnvironmentItem[] {
   return buildEnvironment({ nearest, counts_500m: {} }).flags;
+}
+
+/** Si hay municipio y Interior no ha mandado fila, lo dejamos escrito (no vacío). */
+export function conCriminalidadSiFalta(
+  env: Environment | null,
+  municipalityCode: string | null | undefined,
+): Environment | null {
+  if (!env) return env;
+  const code = (municipalityCode ?? "").replace(/\D/g, "");
+  if (code.length !== 5) return env;
+  if (env.flags.some((f) => f.indicator === "crime_municipality")) return env;
+  return {
+    ...env,
+    flags: [
+      ...env.flags,
+      {
+        indicator: "crime_municipality",
+        label:
+          "Criminalidad municipal: Interior no publica cifra para este municipio (suele cubrir solo ciudades mayores).",
+        sense: "info",
+        source: ORIGEN.crime_municipality,
+      },
+    ],
+  };
 }

@@ -69,7 +69,7 @@ export async function hydrateEnvironmentForInforme(
   stored: Environment | null,
 ): Promise<{ environment: Environment | null; coverage: EntornoCoverage | null }> {
   const { raw, coverage } = await fetchEnvironmentRpc(supabase, twin);
-  const fresh = environmentFromAvmRpc(raw);
+  const fresh = environmentFromAvmRpc(raw, twin.address.municipalityCode);
   const environment = mergeEnvironmentInforme(stored, fresh);
   return { environment, coverage };
 }
