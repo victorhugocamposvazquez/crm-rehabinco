@@ -29,12 +29,19 @@ export function EstudioCliente({
     for (const [formato, blob] of Object.entries(payload.files)) {
       if (blob) cuerpo.set(`png_${formato}`, blob, `${formato}.png`);
     }
-    payload.piezas.forEach((blob, i) => cuerpo.set(`png_pieza_${i}`, blob, `pieza-${i}.png`));
+    // Equipo: piezas del carrusel. Marketing: solo portadas (evita 413 por body demasiado grande).
+    if (!puedeRevisar) {
+      payload.piezas.forEach((blob, i) => cuerpo.set(`png_pieza_${i}`, blob, `pieza-${i}.png`));
+    }
     const respuesta = await fetch("/api/estudio/guardar", { method: "POST", body: cuerpo });
     const data = (await respuesta.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
     if (!respuesta.ok || !data?.ok) {
-      toast.error(data?.error || "No se ha podido guardar la creatividad.");
-      throw new Error(data?.error || "No se ha podido guardar la creatividad.");
+      const detalle =
+        respuesta.status === 413
+          ? "Las imágenes pesan demasiado. Quita formatos extra o pantallas del carrusel e inténtalo de nuevo."
+          : data?.error || "No se ha podido guardar la creatividad.";
+      toast.error(detalle);
+      throw new Error(detalle);
     }
     toast.success(puedeRevisar ? "Diseño guardado en tu carpeta." : "Creatividad guardada en el inmueble.");
   };

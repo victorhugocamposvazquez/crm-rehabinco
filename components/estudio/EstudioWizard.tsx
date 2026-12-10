@@ -14,7 +14,7 @@ import { buildSlideData, defaultHidden, initialPublication, makeSlide, slideLabe
 import { Creative } from "@/components/estudio/templates";
 import { AvisosBarra } from "@/components/layout/AvisosBarra";
 import { usePublication } from "@/lib/estudio/usePublication";
-import { downloadBlob, exportSlides, slideFilename } from "@/lib/estudio/exportCreative";
+import { downloadBlob, exportSlides, slideFilename, waitExportPaint } from "@/lib/estudio/exportCreative";
 import { textoInstagram } from "@/lib/estudio/instagram";
 import "@/components/estudio/estudio.css";
 
@@ -196,6 +196,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   const mounted = Array.from(new Set<FormatId>([formatoIg, ...formatsOut]));
   const nodosDe = (f: FormatId) => (exportRefs.current[f] ?? []).map((el) => el?.firstElementChild as HTMLElement).filter(Boolean);
   const renderImages = async () => {
+    await waitExportPaint();
     const images: Partial<Record<FormatId, Blob[]>> = {};
     for (const f of mounted) images[f] = await exportSlides(nodosDe(f), f);
     return images;
@@ -203,7 +204,9 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   const payloadDe = (images: Partial<Record<FormatId, Blob[]>>): EstudioSavePayload => {
     const files: Partial<Record<FormatId, Blob>> = {};
     for (const f of formatsOut) if (images[f]?.[0]) files[f] = images[f]![0];
-    return { inmuebleId: inm.id, state: { ...pub, template: pub.slides[0].template }, files, piezas: images[formatoIg] ?? [], caption: "" };
+    // Marketing solo necesita portada en la carpeta; el carrusel completo hincha el body y Vercel Hobby corta en ~4,5 MB.
+    const piezas = puedeRevisar ? [] : (images[formatoIg] ?? []);
+    return { inmuebleId: inm.id, state: { ...pub, template: pub.slides[0].template }, files, piezas, caption: "" };
   };
   const download = async () => {
     setBusy('export');
@@ -215,8 +218,20 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
   };
   const save = async () => {
     setBusy('export');
-    try { await onSave?.(payloadDe(await renderImages())); }
-    catch { /* El guardado avisa si falla. */ }
+    try {
+      let images: Partial<Record<FormatId, Blob[]>> = {};
+      try {
+        images = await renderImages();
+      } catch {
+        if (!puedeRevisar) {
+          showToast('No se han podido generar las imágenes');
+          return;
+        }
+        // Marketing guarda el estado en su carpeta aunque falle el PNG (Abrir sigue funcionando).
+        showToast('Se guarda el diseño; la miniatura no se ha podido generar');
+      }
+      await onSave?.(payloadDe(images));
+    } catch { /* onSave ya avisa con toast si falla la API. */ }
     finally { setBusy(''); }
   };
   const pedir = async () => {
@@ -705,7 +720,7 @@ export function EstudioWizard({ inmuebles, initialInmuebleId, onSave, onReview, 
       {/* Barra inferior: «Vista previa» siempre a mano; el botón de la derecha avanza */}
       {step !== 'inmueble' && (
         <div className="estudio-foot" style={{ position: 'sticky', bottom: 0, zIndex: 30, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 28px', borderTop: `1px solid ${k.line}`, background: k.glass, backdropFilter: 'blur(12px)' }}>
-          <div className="estudio-foot-ayuda" style={{ flex: '1 1 200px', fontSize: 13, color: k.mut }}>{step === 'diseno' ? 'Al elegir un diseño pasas a editarlo.' : step === 'editar' ? (modoPrueba ? 'Demo only. Los cambios se quedan aquí.' : n === 1 ? 'Una imagen. Los cambios se guardan solos.' : `Carrusel de ${n}: estás en la ${c + 1}. Los cambios se guardan solos.`) : modoPrueba ? 'Demo only. No sale del Estudio.' : `${pantallas(n)} en ${fmtName}.`}</div>
+          <div className="estudio-foot-ayuda" style={{ flex: '1 1 200px', fontSize: 13, color: k.mut }}>{step === 'diseno' ? 'Al elegir un diseño pasas a editarlo.' : step === 'editar' ? (modoPrueba ? 'Demo only. Los cambios se quedan aquí.' : puedeRevisar ? (n === 1 ? 'Una imagen. Guárdala en el paso Publicar.' : `Carrusel de ${n}: estás en la ${c + 1}. Guárdalo en el paso Publicar.`) : n === 1 ? 'Una imagen. Los cambios se guardan solos.' : `Carrusel de ${n}: estás en la ${c + 1}. Los cambios se guardan solos.`) : modoPrueba ? 'Demo only. No sale del Estudio.' : `${pantallas(n)} en ${fmtName}.`}</div>
           {step === 'diseno' && <FootBtn onClick={() => go('inmueble')}>Cambiar inmueble</FootBtn>}
           {step === 'editar' && <FootBtn onClick={() => go('diseno')}>Ver todos los diseños</FootBtn>}
           {step === 'publicar' && <FootBtn onClick={() => go('editar')}>Seguir editando</FootBtn>}

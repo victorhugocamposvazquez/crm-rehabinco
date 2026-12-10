@@ -51,29 +51,38 @@ export async function POST(req: Request) {
 
   const id = randomUUID();
   const archivos: Record<string, string> = {};
+  const esBlob = (v: FormDataEntryValue | null): v is Blob =>
+    typeof Blob !== "undefined" && v instanceof Blob && v.size > 0;
+
   for (const formato of FORMATOS) {
     const archivo = form.get(`png_${formato}`);
-    if (!(archivo instanceof File) || archivo.size === 0) continue;
+    if (!esBlob(archivo)) continue;
     const path = `${propiedadId}/creatividades/${id}/${formato}.png`;
     const { error } = await acceso.supabase.storage.from("inmuebles").upload(path, archivo, {
       contentType: "image/png",
       upsert: false,
     });
     if (error) {
-      return NextResponse.json({ ok: false, error: "No se ha podido guardar la imagen." }, { status: 500 });
+      return NextResponse.json(
+        { ok: false, error: `No se ha podido guardar la imagen (${formato}): ${error.message}` },
+        { status: 500 },
+      );
     }
     archivos[formato] = path;
   }
   for (let i = 0; i < 10; i += 1) {
     const archivo = form.get(`png_pieza_${i}`);
-    if (!(archivo instanceof File) || archivo.size === 0) break;
+    if (!esBlob(archivo)) break;
     const path = `${propiedadId}/creatividades/${id}/pieza-${i}.png`;
     const { error } = await acceso.supabase.storage.from("inmuebles").upload(path, archivo, {
       contentType: "image/png",
       upsert: false,
     });
     if (error) {
-      return NextResponse.json({ ok: false, error: "No se ha podido guardar la imagen." }, { status: 500 });
+      return NextResponse.json(
+        { ok: false, error: `No se ha podido guardar la imagen (pieza ${i}): ${error.message}` },
+        { status: 500 },
+      );
     }
     archivos[`pieza_${i}`] = path;
   }
@@ -89,7 +98,10 @@ export async function POST(req: Request) {
     texto_publicacion: texto || null,
   });
   if (insertError) {
-    return NextResponse.json({ ok: false, error: "No se ha podido guardar la creatividad." }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: insertError.message || "No se ha podido guardar la creatividad." },
+      { status: 500 },
+    );
   }
   return NextResponse.json({ ok: true, id });
 }
