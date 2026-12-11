@@ -62,6 +62,7 @@ Para ir al archivo exacto en el primer turno, consulta **`docs/SUPPORT-ATLAS.md`
 | **Presupuestos y Obra** | `presupuestos/**` | `presupuestos/PresupuestoWizard.tsx`, `PresupuestoCopiloto.tsx` | `lib/presupuesto-*.ts`, `lib/ai/presupuesto-copiloto.ts` |
 | **Facturas** | `facturas/**` | `facturas/FacturaWizard.tsx` | `lib/factura-pdf.ts`, `lib/facturacion-numeracion.ts` |
 | **Fichaje y Jornada** | `fichaje/page.tsx`, `equipo/jornada/page.tsx` | `time/**` | `lib/time/**`, `app/api/time/**` |
+| **Actividad / teletrabajo** | `actividad/page.tsx`, `equipo/actividad/page.tsx` | `actividad/**` | `lib/actividad/**`, `app/api/actividad/**`, `app/api/cron/actividad` |
 | **Estadísticas** | `informes/page.tsx` | (en la propia página) | `lib/estadisticas/calcular.ts`, `app/api/estadisticas/route.ts` |
 | **Web Pública** | `web/gestionar/page.tsx` y `app/web/**` | `web/corporativa/**`, `web/EditorWeb.tsx` | `lib/web/**`, `lib/actions/web-sitio.ts` |
 | **Soporte** | `soporte/page.tsx`, `settings/soporte/page.tsx` | `support/SupportDrawer.tsx`, `SupportTrigger.tsx` | `lib/support/**`, `app/api/support/**` |

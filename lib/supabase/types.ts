@@ -247,6 +247,65 @@ export interface Database {
           updated_at?: string;
         };
       };
+      crm_uso_heartbeat: {
+        Row: {
+          id: string;
+          user_id: string;
+          at: string;
+          path: string;
+          focused: boolean;
+          client: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          at?: string;
+          path?: string;
+          focused?: boolean;
+          client?: string;
+        };
+        Update: {
+          path?: string;
+          focused?: boolean;
+          client?: string;
+        };
+      };
+      crm_uso_diario: {
+        Row: {
+          user_id: string;
+          fecha: string;
+          minutos_activos: number;
+          primera_at: string | null;
+          ultima_at: string | null;
+          sesiones: number;
+          acciones: Json;
+          fichaje_ms: number;
+          remote: boolean | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          fecha: string;
+          minutos_activos?: number;
+          primera_at?: string | null;
+          ultima_at?: string | null;
+          sesiones?: number;
+          acciones?: Json;
+          fichaje_ms?: number;
+          remote?: boolean | null;
+          updated_at?: string;
+        };
+        Update: {
+          minutos_activos?: number;
+          primera_at?: string | null;
+          ultima_at?: string | null;
+          sesiones?: number;
+          acciones?: Json;
+          fichaje_ms?: number;
+          remote?: boolean | null;
+          updated_at?: string;
+        };
+      };
       creatividades: {
         Row: {
           id: string;

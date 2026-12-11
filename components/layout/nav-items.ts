@@ -11,6 +11,7 @@ import {
   Settings,
   CalendarDays,
   BarChart3,
+  Activity,
   Scale,
   Sparkles,
   ListTodo,
@@ -47,15 +48,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/presupuestos", label: "Presupuestos", icon: ClipboardList },
   { href: "/facturas", label: "Facturas", icon: FileText },
   { href: "/informes", label: "Estadísticas", icon: BarChart3 },
+  { href: "/actividad", label: "Mi actividad", icon: Activity },
   { href: "/equipo/jornada", label: "Registro de jornada", icon: Clock3 },
+  { href: "/equipo/actividad", label: "Actividad del equipo", icon: Activity },
   { href: "/settings", label: "Ajustes", icon: Settings },
 ];
 
 export const NAV_GROUPS: { label: string; adminOnly?: boolean; hrefs: readonly string[] }[] = [
-  { label: "Día a día", hrefs: ["/", "/fichaje", "/calendario", "/tareas", "/informes"] },
+  { label: "Día a día", hrefs: ["/", "/fichaje", "/calendario", "/tareas", "/actividad", "/informes"] },
   { label: "Captación", hrefs: ["/captacion", "/catastro", "/seguimiento", "/propiedades", "/estudio", "/web/gestionar", "/valoraciones", "/demandas", "/clientes"] },
   { label: "Herramientas", hrefs: ["/herramientas"] },
-  { label: "Equipo", adminOnly: true, hrefs: ["/equipo/jornada"] },
+  { label: "Equipo", adminOnly: true, hrefs: ["/equipo/jornada", "/equipo/actividad"] },
   { label: "Obra y facturación", adminOnly: true, hrefs: ["/presupuestos", "/facturas"] },
 ];
 
@@ -110,6 +113,12 @@ export function navItemActivo(pathname: string, href: string): boolean {
 export function breadcrumbDeRuta(pathname: string): { seccion: string; detalle?: string } {
   if (pathname === "/equipo/jornada" || pathname.startsWith("/equipo/jornada/")) {
     return { seccion: "Equipo", detalle: "Registro de jornada" };
+  }
+  if (pathname === "/equipo/actividad" || pathname.startsWith("/equipo/actividad/")) {
+    return { seccion: "Equipo", detalle: "Actividad del equipo" };
+  }
+  if (pathname === "/actividad" || pathname.startsWith("/actividad/")) {
+    return { seccion: "Mi actividad" };
   }
   if (pathname === "/fichaje" || pathname.startsWith("/fichaje/")) {
     return { seccion: "Fichaje" };

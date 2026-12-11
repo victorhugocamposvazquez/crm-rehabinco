@@ -124,6 +124,14 @@ Antes de modificar una sola línea, comprueba si el síntoma del ticket encaja e
 - **Invariantes:** Máquina de estados estricta en `replay.ts`; prohibido mutar `fichaje_punches` o `fichaje_audit_log`; toda corrección deja fila de auditoría.
 - **Test directo:** `npx tsx --test "lib/time/**/*.test.ts"`
 
+### `actividad` — Informes de trabajo / teletrabajo (`/actividad`, `/equipo/actividad`)
+- **UI:** `app/(dashboard)/actividad/page.tsx`, `app/(dashboard)/equipo/actividad/page.tsx`, `components/actividad/**`
+- **Lógica / API:** `lib/actividad/**`, `app/api/actividad/{informe,equipo,heartbeat}/route.ts`, `app/api/cron/actividad/route.ts`
+- **Tablas:** `crm_uso_heartbeat`, `crm_uso_diario` (+ reutiliza `fichaje_punches` y acciones por dominio).
+- **Permisos:** zona `actividad` (propia); `/equipo/actividad` solo admin/superadmin (`jornada` + hard-check `isAdmin`).
+- **Invariantes:** heartbeat ligero (path + focused); no sustituye el fichaje legal; no captura apps externas.
+- **Test directo:** `npx tsx --test "lib/actividad/**/*.test.ts"`
+
 ### `informes` — Estadísticas y Ranking (`/informes`)
 - **UI / API:** `app/(dashboard)/informes/page.tsx`, `app/api/estadisticas/route.ts`, `lib/estadisticas/calcular.ts`
 - **Test directo:** `npx tsx --test "lib/estadisticas/**/*.test.ts"`

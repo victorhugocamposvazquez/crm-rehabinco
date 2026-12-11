@@ -375,6 +375,32 @@ const ATLAS_POR_MODULO: Record<string, ModuloAtlasEntry> = {
     comandoTestDirecto: 'npx tsx --test "lib/time/**/*.test.ts"',
   },
 
+  actividad: {
+    id: "actividad",
+    titulo: "Informes de trabajo y teletrabajo (/actividad, /equipo/actividad)",
+    archivosClave: [
+      "app/(dashboard)/actividad/page.tsx",
+      "app/(dashboard)/equipo/actividad/page.tsx",
+      "components/actividad/InformeTrabajo.tsx",
+      "lib/actividad/informe.ts",
+      "lib/actividad/heartbeat.ts",
+      "app/api/actividad/informe/route.ts",
+      "app/api/actividad/heartbeat/route.ts",
+      "app/api/cron/actividad/route.ts",
+    ],
+    tablasYPermisos: [
+      "Tablas: crm_uso_heartbeat, crm_uso_diario; reutiliza fichaje_punches y actividad por dominio.",
+      "Permiso zona actividad (propia); /equipo/actividad solo admin/superadmin.",
+    ],
+    falsosBugsComunes: [
+      "Sin minutos CRM no implica no trabajar: puede estar en visita o llamada fuera del CRM; el fichaje legal sigue en /fichaje.",
+    ],
+    invariantesCriticas: [
+      "Heartbeat solo path+focused en pestaña CRM; no sustituye el registro horario legal ni captura otras apps.",
+    ],
+    comandoTestDirecto: 'npx tsx --test "lib/actividad/**/*.test.ts"',
+  },
+
   web: {
     id: "web",
     titulo: "Web Pública y Diseño Web (/web/gestionar, app/web/**)",
@@ -467,6 +493,9 @@ export function obtenerFichaModuloAtlas(
   if (ruta.startsWith("/settings/publicacion")) return ATLAS_POR_MODULO.inmuebles ?? null;
   if (ruta.startsWith("/settings/portales")) return ATLAS_POR_MODULO.captacion ?? null;
   if (ruta.startsWith("/equipo/jornada")) return ATLAS_POR_MODULO.fichaje ?? null;
+  if (ruta.startsWith("/equipo/actividad") || ruta.startsWith("/actividad")) {
+    return ATLAS_POR_MODULO.actividad ?? null;
+  }
 
   const candidatoRaw = (moduloExplicito || inferirModuloPorRuta(ruta) || "").trim().toLowerCase();
   const clave = ALIAS_MODULO[candidatoRaw] || candidatoRaw;

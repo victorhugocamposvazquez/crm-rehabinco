@@ -43,6 +43,15 @@
     "app/api/cron/fichajes/route.ts": {
       "maxDuration": 60
     },
+    "app/api/cron/actividad/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/actividad/informe/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/actividad/equipo/route.ts": {
+      "maxDuration": 60
+    },
     "app/api/media/marca/route.ts": {
       "maxDuration": 30
     },
@@ -68,6 +77,10 @@
     {
       "path": "/api/cron/fichajes",
       "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cron/actividad",
+      "schedule": "30 21 * * *"
     }
   ]
 }

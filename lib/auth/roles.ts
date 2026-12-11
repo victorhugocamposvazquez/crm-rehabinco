@@ -184,11 +184,13 @@ const NAV_DIRECCION = [
   "/tareas",
   "/seguimiento",
   "/informes",
+  "/actividad",
   "/herramientas",
   "/clientes",
   "/presupuestos",
   "/facturas",
   "/equipo/jornada",
+  "/equipo/actividad",
   "/settings",
 ] as const;
 
@@ -208,13 +210,14 @@ export const NAV_DESKTOP_BY_ROLE: Record<Role, readonly string[]> = {
     "/demandas",
     "/seguimiento",
     "/informes",
+    "/actividad",
     "/catastro",
     "/clientes",
     "/settings",
   ],
-  editor: ["/fichaje", "/presupuestos", "/settings"],
-  catastro_user: ["/fichaje", "/catastro", "/clientes", "/tareas", "/calendario", "/settings"],
-  marketing: ["/estudio", "/fichaje", "/settings"],
+  editor: ["/fichaje", "/actividad", "/presupuestos", "/settings"],
+  catastro_user: ["/fichaje", "/actividad", "/catastro", "/clientes", "/tareas", "/calendario", "/settings"],
+  marketing: ["/estudio", "/fichaje", "/actividad", "/settings"],
 };
 
 /** Atajos de la barra: lo del día a día. El resto vive en el menú lateral. */

@@ -50,5 +50,10 @@ describe("permisos por defecto", () => {
     assert.equal(hrefsConPermisos("editor", "mobile", null).includes("/fichaje"), true);
     assert.equal(hrefsConPermisos("marketing", "mobile", null).includes("/fichaje"), true);
     assert.equal(hrefsConPermisos("catastro_user", "top", null).includes("/fichaje"), true);
+    assert.equal(permisoPorDefecto("comercial", "actividad"), true);
+    assert.equal(permisoPorDefecto("marketing", "actividad"), true);
+    assert.equal(rutaPermitida("/actividad", "comercial", null), true);
+    assert.equal(rutaPermitida("/actividad", "marketing", null), true);
+    assert.equal(hrefsConPermisos("comercial", "desktop", null).includes("/actividad"), true);
   });
 });

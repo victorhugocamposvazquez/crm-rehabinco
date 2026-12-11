@@ -17,6 +17,7 @@ export type PermisoId =
   | "presupuestos"
   | "facturas"
   | "informes"
+  | "actividad"
   | "jornada"
   | "tareas_equipo"
   | "catastro_equipo"
@@ -49,6 +50,7 @@ export const PERMISOS: readonly PermisoDef[] = [
   { id: "presupuestos", grupo: "Zonas", label: "Presupuestos", hint: "Presupuestos y ampliaciones.", href: "/presupuestos" },
   { id: "facturas", grupo: "Zonas", label: "Facturas", hint: "Facturación.", href: "/facturas" },
   { id: "informes", grupo: "Zonas", label: "Estadísticas y Ranking", hint: "Cifras, podio y actividad del equipo.", href: "/informes" },
+  { id: "actividad", grupo: "Zonas", label: "Mi actividad", hint: "Informe de trabajo y uso del CRM.", href: "/actividad" },
   { id: "jornada", grupo: "Zonas", label: "Registro de jornada", hint: "Fichajes del equipo.", href: "/equipo/jornada" },
   { id: "tareas_equipo", grupo: "Permisos", label: "Tareas de todo el equipo", hint: "Si está apagado, solo ve las suyas." },
   { id: "catastro_equipo", grupo: "Permisos", label: "Archivo de catastro del equipo", hint: "Búsquedas, cobertura y asignar fincas." },
@@ -77,7 +79,9 @@ const HREF_PERMISO: Record<string, PermisoId> = {
   "/presupuestos": "presupuestos",
   "/facturas": "facturas",
   "/informes": "informes",
+  "/actividad": "actividad",
   "/equipo/jornada": "jornada",
+  "/equipo/actividad": "jornada",
 };
 
 const RUTAS = (
@@ -116,13 +120,14 @@ const RUTAS = (
   { prefijo: "/presupuestos", permiso: "presupuestos" },
   { prefijo: "/facturas", permiso: "facturas" },
   { prefijo: "/informes", permiso: "informes" },
+  { prefijo: "/actividad", permiso: "actividad" },
   { prefijo: "/", permiso: "hoy", exacto: true },
 ] satisfies { prefijo: string; permiso: PermisoId; exacto?: boolean }[]
 ).sort((a, b) => b.prefijo.length - a.prefijo.length);
 
 export function permisoPorDefecto(role: Role | null | undefined, id: PermisoId): boolean {
   if (role === "superadmin") return true;
-  if (id === "fichaje") return true;
+  if (id === "fichaje" || id === "actividad") return true;
   if (role === "marketing") return id === "inmuebles";
   if (id === "tareas_equipo") return role === "admin" || role === "comercial";
   if (id === "catastro_equipo") return role === "admin" || role === "catastro_user";
