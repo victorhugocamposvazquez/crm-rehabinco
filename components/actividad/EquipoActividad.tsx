@@ -112,7 +112,9 @@ export function EquipoActividadPanel() {
             <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-2)]">
               <tr>
                 <th className="px-4 py-3 font-semibold">Persona</th>
-                <th className="px-4 py-3 font-semibold">Horas</th>
+                <th className="px-4 py-3 font-semibold" title="Tiempo efectivo según fichaje">
+                  Horas fichaje
+                </th>
                 <th className="px-4 py-3 font-semibold">CRM</th>
                 <th className="px-4 py-3 font-semibold">Remoto</th>
                 <th className="px-4 py-3 font-semibold" title="Altas y actividad en el CRM, sin fichajes">

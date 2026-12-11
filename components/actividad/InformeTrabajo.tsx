@@ -248,8 +248,8 @@ export function InformeTrabajoPanel({
           ) : null}
 
           <section className={cn("grid gap-4", compact ? "grid-cols-1" : "min-[820px]:grid-cols-3")}>
-            <Bloque titulo="Jornada">
-              <Dato label="Efectivas" value={formatoDuracion(informe.jornada.efectivasMs)} />
+            <Bloque titulo="Fichaje">
+              <Dato label="Horas fichaje" value={formatoDuracion(informe.jornada.efectivasMs)} />
               <Dato label="Previstas" value={formatoDuracion(informe.jornada.previstasMs)} />
               <Dato label="Pausas" value={formatoDuracion(informe.jornada.pausaMs)} />
               <Dato label="Teletrabajo" value={`${informe.jornada.remoteDays} d`} />
@@ -279,7 +279,7 @@ export function InformeTrabajoPanel({
               <Dato label="Total acciones CRM" value={String(informe.totalAcciones)} />
               <p className="pt-1 text-[12px] text-[var(--text-2)]">
                 Altas, notas, tareas, citas creadas, formularios y guardados. No incluye fichajes
-                (van en Jornada).
+                (van en Horas fichaje).
               </p>
             </Bloque>
           </section>

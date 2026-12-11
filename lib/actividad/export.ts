@@ -14,7 +14,7 @@ export function csvInforme(informe: InformeTrabajo): string {
     `periodo,${informe.periodo}`,
     `desde,${informe.desde}`,
     `hasta,${informe.hasta}`,
-    `horas_efectivas,${formatoDuracion(informe.jornada.efectivasMs)}`,
+    `horas_fichaje,${formatoDuracion(informe.jornada.efectivasMs)}`,
     `horas_previstas,${formatoDuracion(informe.jornada.previstasMs)}`,
     `pausas,${formatoDuracion(informe.jornada.pausaMs)}`,
     `dias_teletrabajo,${informe.jornada.remoteDays}`,
@@ -36,7 +36,7 @@ export function csvEquipo(filas: FilaEquipoActividad[]): string {
   const header = [
     "nombre",
     "rol",
-    "horas_efectivas",
+    "horas_fichaje",
     "minutos_crm",
     "dias_teletrabajo",
     "dias_trabajo",
