@@ -4,6 +4,7 @@ import { actividadAccesoDeSesion } from "@/lib/actividad/acceso-servidor";
 import { construirInforme } from "@/lib/actividad/informe";
 import { parsePeriodoActividad, ymdMadrid } from "@/lib/actividad/periodos";
 import { csvInforme } from "@/lib/actividad/export";
+import { nombrePerfilVisible } from "@/lib/actividad/nombre-perfil";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: perfil } = await supabase
     .from("profiles")
-    .select("id, role, nombre_completo, color")
+    .select("id, role, nombre_completo, email, color")
     .eq("id", sesion.userId)
     .maybeSingle();
 
@@ -30,7 +31,10 @@ export async function GET(request: Request) {
   const formato = url.searchParams.get("format");
 
   let userId = sesion.userId;
-  let nombre = perfil?.nombre_completo ?? "Usuario";
+  let nombre = nombrePerfilVisible({
+    nombre_completo: perfil?.nombre_completo,
+    email: perfil?.email,
+  });
   let roleLabel = perfil?.role ?? sesion.role ?? "comercial";
   let color = (perfil as { color?: string } | null)?.color ?? "#3A6A82";
   let propio = true;
@@ -53,11 +57,14 @@ export async function GET(request: Request) {
   if (!propio) {
     const { data: otro } = await db
       .from("profiles")
-      .select("id, nombre_completo, role, color")
+      .select("id, nombre_completo, email, role, color")
       .eq("id", userId)
       .maybeSingle();
     if (!otro) return Response.json({ ok: false, error: "No encuentro ese perfil." }, { status: 404 });
-    nombre = otro.nombre_completo ?? "Sin nombre";
+    nombre = nombrePerfilVisible({
+      nombre_completo: otro.nombre_completo,
+      email: otro.email,
+    });
     roleLabel = otro.role;
     color = otro.color ?? "#3A6A82";
   }

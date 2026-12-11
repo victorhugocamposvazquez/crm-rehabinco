@@ -22,6 +22,7 @@ import { esFinDeSemana, fechaMadrid, kpisMes, modalidadDia } from "@/lib/time/ca
 import { etiquetaPunch, punchesActivos, replayDia } from "@/lib/time/replay";
 import { mapPunch } from "@/lib/time/server";
 import type { Punch } from "@/lib/time/types";
+import { nombrePerfilVisible } from "./nombre-perfil";
 
 const ORDINARY_DAY_MS = 8 * 60 * 60 * 1000;
 
@@ -258,16 +259,20 @@ export async function construirEquipo(input: {
   const nowIso = input.nowIso ?? new Date().toISOString();
   const { data: perfiles } = await input.db
     .from("profiles")
-    .select("id, nombre_completo, role, color, activo")
+    .select("id, nombre_completo, email, role, color, activo")
     .eq("activo", true)
     .order("nombre_completo", { ascending: true });
 
   const filas = [];
   for (const p of perfiles ?? []) {
+    const nombre = nombrePerfilVisible({
+      nombre_completo: p.nombre_completo as string | null,
+      email: p.email as string | null,
+    });
     const informe = await construirInforme({
       db: input.db,
       userId: String(p.id),
-      nombre: String(p.nombre_completo ?? "Sin nombre"),
+      nombre,
       role: String(p.role ?? ""),
       periodo: input.periodo,
       ancla: input.ancla,
@@ -286,5 +291,10 @@ export async function construirEquipo(input: {
       alertas: informe.alertas.length,
     });
   }
-  return filas.sort((a, b) => b.efectivasMs - a.efectivasMs || b.minutosCrm - a.minutosCrm);
+  return filas.sort(
+    (a, b) =>
+      b.efectivasMs - a.efectivasMs ||
+      b.minutosCrm - a.minutosCrm ||
+      a.nombre.localeCompare(b.nombre, "es")
+  );
 }

@@ -132,11 +132,13 @@ export function EquipoActividadPanel() {
                         className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-white"
                         style={{ background: f.color }}
                       >
-                        {f.nombre
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((p) => p[0]?.toUpperCase() ?? "")
-                          .join("")}
+                        {f.nombre.includes("@")
+                          ? f.nombre.split("@")[0]!.slice(0, 2).toUpperCase()
+                          : f.nombre
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((p) => p[0]?.toUpperCase() ?? "")
+                              .join("")}
                       </span>
                       <div>
                         <div className="font-semibold">{f.nombre}</div>
