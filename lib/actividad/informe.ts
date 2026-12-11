@@ -161,6 +161,9 @@ function timelineSesion(beats: HeartbeatFila[]): EventoTimeline[] {
   return out;
 }
 
+const PUNCH_COLS =
+  "id, user_id, type, at, client_at, mode, work_center_id, lat, lng, accuracy, source, client_id, superseded_by, sequence_ok";
+
 export async function construirInforme(input: {
   db: any;
   userId: string;
@@ -174,12 +177,10 @@ export async function construirInforme(input: {
   const rango = rangoPeriodo(input.periodo, input.ancla, fechaMadrid(nowIso));
   const hoy = fechaMadrid(nowIso);
 
-  const [punchesRes, festivosRes, beatsRes] = await Promise.all([
+  const [punchesRes, festivosRes, beatsRes, acciones, crm] = await Promise.all([
     input.db
       .from("fichaje_punches")
-      .select(
-        "id, user_id, type, at, client_at, mode, work_center_id, lat, lng, accuracy, source, client_id, superseded_by, sequence_ok"
-      )
+      .select(PUNCH_COLS)
       .eq("user_id", input.userId)
       .gte("at", rango.desdeIso)
       .lt("at", rango.hastaIsoExcl)
@@ -192,6 +193,8 @@ export async function construirInforme(input: {
       .gte("at", rango.desdeIso)
       .lt("at", rango.hastaIsoExcl)
       .order("at", { ascending: true }),
+    contarAccionesUsuario(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl),
+    timelineAccionesDia(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl),
   ]);
 
   const punches = ((punchesRes.data ?? []) as Record<string, unknown>[]).map(mapPunch);
@@ -200,7 +203,6 @@ export async function construirInforme(input: {
 
   const jornada = resumenJornadaDePunches(punches, rango, festivos, nowIso);
   const sesion = resumenSesionDeHeartbeats(beats);
-  const acciones = await contarAccionesUsuario(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl);
   const total = totalAcciones(acciones);
 
   const punchesHoy = punches.filter((p) => fechaMadrid(p.at) === hoy);
@@ -215,7 +217,6 @@ export async function construirInforme(input: {
     esDia: rango.periodo === "dia",
   });
 
-  const crm = await timelineAccionesDia(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl);
   const timeline: EventoTimeline[] = [...timelineFichaje(punches), ...timelineSesion(beats), ...crm].sort((a, b) =>
     b.at.localeCompare(a.at)
   );
@@ -235,6 +236,51 @@ export async function construirInforme(input: {
     timeline,
     avisoPrivacidad: AVISO_PRIVACIDAD,
   };
+}
+
+function groupByUserId<T extends { user_id?: string }>(rows: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const row of rows) {
+    const id = String(row.user_id ?? "");
+    if (!id) continue;
+    const list = map.get(id) ?? [];
+    list.push(row);
+    map.set(id, list);
+  }
+  return map;
+}
+
+async function totalesAccionesEquipo(
+  db: any,
+  userIds: string[],
+  desdeIso: string,
+  hastaIsoExcl: string
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (userIds.length === 0) return out;
+  try {
+    const { data, error } = await db.rpc("crm_actividad_totales", {
+      p_uids: userIds,
+      p_desde: desdeIso,
+      p_hasta: hastaIsoExcl,
+    });
+    if (!error && Array.isArray(data)) {
+      for (const row of data as Array<{ user_id?: string; total?: number | string }>) {
+        out.set(String(row.user_id), Number(row.total) || 0);
+      }
+      return out;
+    }
+  } catch {
+    /* fallback abajo */
+  }
+  // Fallback: conteo ligero en paralelo (sin timeline ni desglose)
+  await Promise.all(
+    userIds.map(async (id) => {
+      const acciones = await contarAccionesUsuario(db, id, desdeIso, hastaIsoExcl);
+      out.set(id, totalAcciones(acciones));
+    })
+  );
+  return out;
 }
 
 export async function construirEquipo(input: {
@@ -257,40 +303,92 @@ export async function construirEquipo(input: {
   }>
 > {
   const nowIso = input.nowIso ?? new Date().toISOString();
+  const hoy = fechaMadrid(nowIso);
+  const rango = rangoPeriodo(input.periodo, input.ancla, hoy);
+
   const { data: perfiles } = await input.db
     .from("profiles")
     .select("id, nombre_completo, email, role, color, activo")
     .eq("activo", true)
     .order("nombre_completo", { ascending: true });
 
-  const filas = [];
-  for (const p of perfiles ?? []) {
-    const nombre = nombrePerfilVisible({
-      nombre_completo: p.nombre_completo as string | null,
-      email: p.email as string | null,
-    });
-    const informe = await construirInforme({
-      db: input.db,
-      userId: String(p.id),
-      nombre,
-      role: String(p.role ?? ""),
-      periodo: input.periodo,
-      ancla: input.ancla,
+  const lista = (perfiles ?? []) as Array<{
+    id: string;
+    nombre_completo: string | null;
+    email: string | null;
+    role: string | null;
+    color: string | null;
+  }>;
+  const userIds = lista.map((p) => String(p.id));
+
+  const [festivosRes, punchesRes, beatsRes, totales] = await Promise.all([
+    input.db.from("fichaje_festivos").select("fecha"),
+    userIds.length
+      ? input.db
+          .from("fichaje_punches")
+          .select(PUNCH_COLS)
+          .in("user_id", userIds)
+          .gte("at", rango.desdeIso)
+          .lt("at", rango.hastaIsoExcl)
+          .order("at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    userIds.length
+      ? input.db
+          .from("crm_uso_heartbeat")
+          .select("user_id, at, focused, path")
+          .in("user_id", userIds)
+          .gte("at", rango.desdeIso)
+          .lt("at", rango.hastaIsoExcl)
+          .order("at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    totalesAccionesEquipo(input.db, userIds, rango.desdeIso, rango.hastaIsoExcl),
+  ]);
+
+  const festivos = new Set(((festivosRes.data ?? []) as Array<{ fecha: string }>).map((f) => String(f.fecha)));
+  const punchesByUser = groupByUserId((punchesRes.data ?? []) as Array<Record<string, unknown>>);
+  const beatsByUser = groupByUserId(
+    (beatsRes.data ?? []) as Array<{ user_id: string; at: string; focused: boolean; path: string }>
+  );
+
+  const filas = lista.map((p) => {
+    const userId = String(p.id);
+    const punches = (punchesByUser.get(userId) ?? []).map(mapPunch);
+    const beats = (beatsByUser.get(userId) ?? []).map((b) => ({
+      at: b.at,
+      focused: Boolean(b.focused),
+      path: b.path ?? "/",
+    })) as HeartbeatFila[];
+    const jornada = resumenJornadaDePunches(punches, rango, festivos, nowIso);
+    const sesion = resumenSesionDeHeartbeats(beats);
+    const total = totales.get(userId) ?? 0;
+    const punchesHoy = punches.filter((punch) => fechaMadrid(punch.at) === hoy);
+    const alertas = alertasInforme({
+      jornada,
+      sesion,
+      totalAcciones: total,
+      accionesCrmSinFichaje: total,
+      beats,
+      punchesHoy,
       nowIso,
+      esDia: rango.periodo === "dia",
     });
-    filas.push({
-      userId: informe.userId,
-      nombre: informe.nombre,
-      role: informe.role,
+    return {
+      userId,
+      nombre: nombrePerfilVisible({
+        nombre_completo: p.nombre_completo,
+        email: p.email,
+      }),
+      role: String(p.role ?? ""),
       color: String(p.color ?? "#64748b"),
-      efectivasMs: informe.jornada.efectivasMs,
-      minutosCrm: informe.sesion.minutosActivos,
-      remoteDays: informe.jornada.remoteDays,
-      daysWithWork: informe.jornada.daysWithWork,
-      totalAcciones: informe.totalAcciones,
-      alertas: informe.alertas.length,
-    });
-  }
+      efectivasMs: jornada.efectivasMs,
+      minutosCrm: sesion.minutosActivos,
+      remoteDays: jornada.remoteDays,
+      daysWithWork: jornada.daysWithWork,
+      totalAcciones: total,
+      alertas: alertas.length,
+    };
+  });
+
   return filas.sort(
     (a, b) =>
       b.efectivasMs - a.efectivasMs ||

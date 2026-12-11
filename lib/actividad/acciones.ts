@@ -239,21 +239,8 @@ export async function timelineAccionesDia(
   hastaIsoExcl: string
 ): Promise<EventoTimeline[]> {
   const eventos: EventoTimeline[] = [];
-
-  const [
-    notas,
-    tareasAct,
-    catastro,
-    encargos,
-    portales,
-    citas,
-    props,
-    partes,
-    creatividades,
-    eventosCli,
-    busquedas,
-    media,
-  ] = await Promise.all([
+  // Fuentes con más señal primero; menos round-trips que el desglose completo.
+  const [notas, tareasAct, catastro, citas, eventosCli, encargos, portales] = await Promise.all([
     db
       .from("clientes_notas")
       .select("created_at, tipo, texto")
@@ -261,7 +248,7 @@ export async function timelineAccionesDia(
       .gte("created_at", desdeIso)
       .lt("created_at", hastaIsoExcl)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(25),
     db
       .from("tareas_actividad")
       .select("created_at, tipo, texto")
@@ -269,7 +256,7 @@ export async function timelineAccionesDia(
       .gte("created_at", desdeIso)
       .lt("created_at", hastaIsoExcl)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(25),
     db
       .from("catastro_explorer_actividad")
       .select("created_at, tipo, detalle")
@@ -277,7 +264,23 @@ export async function timelineAccionesDia(
       .gte("created_at", desdeIso)
       .lt("created_at", hastaIsoExcl)
       .order("created_at", { ascending: false })
-      .limit(15),
+      .limit(20),
+    db
+      .from("citas")
+      .select("created_at, empieza, titulo, tipo")
+      .eq("comercial_id", userId)
+      .gte("empieza", desdeIso)
+      .lt("empieza", hastaIsoExcl)
+      .order("empieza", { ascending: false })
+      .limit(20),
+    db
+      .from("crm_uso_evento")
+      .select("at, tipo, path, detalle")
+      .eq("user_id", userId)
+      .gte("at", desdeIso)
+      .lt("at", hastaIsoExcl)
+      .order("at", { ascending: false })
+      .limit(40),
     db
       .from("captacion_encargo_actividad")
       .select("created_at, tipo, detalle")
@@ -294,63 +297,6 @@ export async function timelineAccionesDia(
       .lt("created_at", hastaIsoExcl)
       .order("created_at", { ascending: false })
       .limit(15),
-    db
-      .from("citas")
-      .select("created_at, empieza, titulo, tipo")
-      .eq("comercial_id", userId)
-      .gte("empieza", desdeIso)
-      .lt("empieza", hastaIsoExcl)
-      .order("empieza", { ascending: false })
-      .limit(15),
-    db
-      .from("propiedades")
-      .select("created_at, referencia, titulo")
-      .or(`user_id.eq.${userId},comercial_id.eq.${userId},captado_por.eq.${userId}`)
-      .is("deleted_at", null)
-      .gte("created_at", desdeIso)
-      .lt("created_at", hastaIsoExcl)
-      .order("created_at", { ascending: false })
-      .limit(15),
-    db
-      .from("partes_visita")
-      .select("created_at, inmueble_referencia, estado")
-      .or(`user_id.eq.${userId},comercial_id.eq.${userId}`)
-      .gte("created_at", desdeIso)
-      .lt("created_at", hastaIsoExcl)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    db
-      .from("creatividades")
-      .select("created_at, plantilla, objetivo")
-      .eq("autor_id", userId)
-      .gte("created_at", desdeIso)
-      .lt("created_at", hastaIsoExcl)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    db
-      .from("crm_uso_evento")
-      .select("at, tipo, path, detalle")
-      .eq("user_id", userId)
-      .gte("at", desdeIso)
-      .lt("at", hastaIsoExcl)
-      .order("at", { ascending: false })
-      .limit(40),
-    db
-      .from("catastro_explorer_searches")
-      .select("created_at")
-      .eq("user_id", userId)
-      .gte("created_at", desdeIso)
-      .lt("created_at", hastaIsoExcl)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    db
-      .from("inmueble_media")
-      .select("created_at")
-      .eq("user_id", userId)
-      .gte("created_at", desdeIso)
-      .lt("created_at", hastaIsoExcl)
-      .order("created_at", { ascending: false })
-      .limit(10),
   ]);
 
   pushRows(eventos, notas.data, "Nota / llamada", "crm", (r) =>
@@ -370,39 +316,6 @@ export async function timelineAccionesDia(
     "crm",
     (r) => ((r as { titulo?: string }).titulo ?? r.tipo ?? "").slice(0, 80)
   );
-  pushRows(
-    eventos,
-    props.data as RowAt[] | null,
-    "Inmueble",
-    "crm",
-    (r) =>
-      ((r as { referencia?: string; titulo?: string }).referencia ||
-        (r as { titulo?: string }).titulo ||
-        "")
-        .toString()
-        .slice(0, 80)
-  );
-  pushRows(
-    eventos,
-    partes.data as RowAt[] | null,
-    "Parte de visita",
-    "crm",
-    (r) =>
-      ((r as { inmueble_referencia?: string }).inmueble_referencia ||
-        (r as { estado?: string }).estado ||
-        "")
-        .toString()
-        .slice(0, 80)
-  );
-  pushRows(
-    eventos,
-    creatividades.data as RowAt[] | null,
-    "Creatividad",
-    "crm",
-    (r) => ((r as { plantilla?: string }).plantilla ?? "").slice(0, 80)
-  );
-  pushRows(eventos, busquedas.data, "Búsqueda catastro", "crm");
-  pushRows(eventos, media.data, "Foto subida", "crm");
 
   for (const r of (eventosCli.data ?? []) as Array<{
     at: string;
