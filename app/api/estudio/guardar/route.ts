@@ -51,12 +51,12 @@ export async function POST(req: Request) {
 
   const id = randomUUID();
   const archivos: Record<string, string> = {};
-  const esBlob = (v: FormDataEntryValue | null): v is Blob =>
-    typeof Blob !== "undefined" && v instanceof Blob && v.size > 0;
+  const esImagen = (v: FormDataEntryValue | null): v is File =>
+    typeof File !== "undefined" && v instanceof File && v.size > 0;
 
   for (const formato of FORMATOS) {
     const archivo = form.get(`png_${formato}`);
-    if (!esBlob(archivo)) continue;
+    if (!esImagen(archivo)) continue;
     const path = `${propiedadId}/creatividades/${id}/${formato}.png`;
     const { error } = await acceso.supabase.storage.from("inmuebles").upload(path, archivo, {
       contentType: "image/png",
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
   }
   for (let i = 0; i < 10; i += 1) {
     const archivo = form.get(`png_pieza_${i}`);
-    if (!esBlob(archivo)) break;
+    if (!esImagen(archivo)) break;
     const path = `${propiedadId}/creatividades/${id}/pieza-${i}.png`;
     const { error } = await acceso.supabase.storage.from("inmuebles").upload(path, archivo, {
       contentType: "image/png",
