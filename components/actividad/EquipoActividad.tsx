@@ -63,7 +63,8 @@ export function EquipoActividadPanel() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Actividad del equipo</h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[var(--text-2)]">
-            Horas fichadas, teletrabajo, minutos en el CRM y acciones. Abre cada perfil en el panel lateral.
+            Horas = fichaje. CRM = pestaña abierta. Acciones = altas/notas/tareas/citas creadas en el
+            CRM (sin fichajes). Abre cada perfil en el panel lateral.
           </p>
         </div>
         <a
@@ -114,7 +115,9 @@ export function EquipoActividadPanel() {
                 <th className="px-4 py-3 font-semibold">Horas</th>
                 <th className="px-4 py-3 font-semibold">CRM</th>
                 <th className="px-4 py-3 font-semibold">Remoto</th>
-                <th className="px-4 py-3 font-semibold">Acciones</th>
+                <th className="px-4 py-3 font-semibold" title="Altas y actividad en el CRM, sin fichajes">
+                  Acciones CRM
+                </th>
                 <th className="px-4 py-3 font-semibold">Alertas</th>
                 <th className="px-4 py-3 font-semibold" />
               </tr>

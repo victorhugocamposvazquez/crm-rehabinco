@@ -2,8 +2,21 @@
 import type { ContadoresAcciones, EventoTimeline } from "./tipos";
 import { CONTADORES_CERO } from "./tipos";
 
+/**
+ * Total de uso del CRM para ranking/listados.
+ * No suma fichajes (van en Horas) ni tareas_hechas (ya cubiertas por creadas/comentarios).
+ */
 export function totalAcciones(c: ContadoresAcciones): number {
-  return Object.values(c).reduce((s, n) => s + n, 0);
+  const omitir: Partial<Record<keyof ContadoresAcciones, true>> = {
+    fichajes: true,
+    tareas_hechas: true,
+  };
+  let s = 0;
+  for (const key of Object.keys(c) as (keyof ContadoresAcciones)[]) {
+    if (omitir[key]) continue;
+    s += c[key] ?? 0;
+  }
+  return s;
 }
 
 export function mergeAccionesJson(raw: unknown): ContadoresAcciones {
@@ -119,19 +132,14 @@ export async function contarAccionesUsuario(
       .eq("actor_id", userId)
       .gte("created_at", desdeIso)
       .lt("created_at", hastaIsoExcl),
-    countOr(db, "tareas", `creado_por.eq.${userId},comercial_id.eq.${userId}`, desdeIso, hastaIsoExcl),
-    countOr(
-      db,
-      "tareas",
-      `creado_por.eq.${userId},comercial_id.eq.${userId}`,
-      desdeIso,
-      hastaIsoExcl,
-      "updated_at",
-      (q: any) => q.eq("estado", "hecha")
+    // Solo altas hechas por la persona (no las asignadas a ella).
+    countEq(db, "tareas", "creado_por", userId, desdeIso, hastaIsoExcl),
+    countEq(db, "tareas", "comercial_id", userId, desdeIso, hastaIsoExcl, "updated_at", (q: any) =>
+      q.eq("estado", "hecha")
     ),
     countEq(db, "tareas_actividad", "actor_id", userId, desdeIso, hastaIsoExcl),
-    // Citas del periodo por momento de la cita (no solo alta)
-    countEq(db, "citas", "comercial_id", userId, desdeIso, hastaIsoExcl, "empieza"),
+    // Altas de cita (no citas que “caen” en el periodo por hora de inicio).
+    countEq(db, "citas", "comercial_id", userId, desdeIso, hastaIsoExcl, "created_at"),
     countOr(db, "propiedades", orProp, desdeIso, hastaIsoExcl, "created_at", (q: any) =>
       q.is("deleted_at", null)
     ),
@@ -269,9 +277,9 @@ export async function timelineAccionesDia(
       .from("citas")
       .select("created_at, empieza, titulo, tipo")
       .eq("comercial_id", userId)
-      .gte("empieza", desdeIso)
-      .lt("empieza", hastaIsoExcl)
-      .order("empieza", { ascending: false })
+      .gte("created_at", desdeIso)
+      .lt("created_at", hastaIsoExcl)
+      .order("created_at", { ascending: false })
       .limit(20),
     db
       .from("crm_uso_evento")
@@ -308,11 +316,8 @@ export async function timelineAccionesDia(
   pushRows(eventos, portales.data, "Portal", "crm", (r) => (r.detalle ?? r.tipo ?? "").slice(0, 80));
   pushRows(
     eventos,
-    (citas.data as Array<RowAt & { empieza?: string; titulo?: string }> | null)?.map((r) => ({
-      ...r,
-      created_at: r.empieza ?? r.created_at,
-    })),
-    "Cita",
+    citas.data as RowAt[] | null,
+    "Cita creada",
     "crm",
     (r) => ((r as { titulo?: string }).titulo ?? r.tipo ?? "").slice(0, 80)
   );

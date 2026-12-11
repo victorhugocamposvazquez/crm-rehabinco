@@ -49,6 +49,15 @@ export function replayDia(punches: Punch[], nowIso: string = new Date().toISOStr
     }
 
     if (p.type === "in") {
+      // Segunda entrada sin salida: cierra el tramo abierto para no perder/mezclar minutos.
+      if (phase === "working" && workOpen != null) {
+        effectiveMs += Math.max(0, t - workOpen);
+        workOpen = null;
+      }
+      if (phase === "paused" && pauseOpen != null) {
+        pauseMs += Math.max(0, t - pauseOpen);
+        pauseOpen = null;
+      }
       phase = "working";
       workOpen = t;
       openSince = p.at;

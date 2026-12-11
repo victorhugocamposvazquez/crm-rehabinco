@@ -276,9 +276,10 @@ export function InformeTrabajoPanel({
               ) : null}
             </Bloque>
             <Bloque titulo="Uso del CRM">
-              <Dato label="Total acciones" value={String(informe.totalAcciones)} />
+              <Dato label="Total acciones CRM" value={String(informe.totalAcciones)} />
               <p className="pt-1 text-[12px] text-[var(--text-2)]">
-                Incluye formularios, guardados, clics de acción y registros en tablas del CRM.
+                Altas, notas, tareas, citas creadas, formularios y guardados. No incluye fichajes
+                (van en Jornada).
               </p>
             </Bloque>
           </section>
