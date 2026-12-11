@@ -393,15 +393,17 @@ const ATLAS_POR_MODULO: Record<string, ModuloAtlasEntry> = {
       "app/api/cron/actividad/route.ts",
     ],
     tablasYPermisos: [
-      "Tablas: crm_uso_heartbeat, crm_uso_diario, crm_uso_evento; reutiliza fichaje_punches y actividad por dominio.",
-      "Permiso zona actividad (propia); /equipo/actividad solo admin/superadmin.",
+      "Tablas: crm_uso_heartbeat, crm_uso_diario, crm_uso_evento; profiles.actividad_acceso; reutiliza fichaje_punches y actividad por dominio.",
+      "Backoffice: /settings/actividad (solo superadmin). Acceso: ninguno | propia | equipo.",
     ],
     falsosBugsComunes: [
       "Sin minutos CRM no implica no trabajar: puede estar en visita o llamada fuera del CRM; el fichaje legal sigue en /fichaje.",
       "El día 'hoy' puede verse vacío si aún no hay fichaje/acciones; usar semana/mes.",
+      "Un admin sin actividad_acceso=equipo no ve /equipo/actividad; con ninguno no ve ni /actividad.",
     ],
     invariantesCriticas: [
-      "Heartbeat solo path+focused; tracker de eventos (formularios/guardados/navegación) no sustituye el fichaje legal ni captura otras apps.",
+      "Heartbeat solo path+focused; tracker de eventos no sustituye el fichaje legal ni captura otras apps.",
+      "Quién ve informes lo corta profiles.actividad_acceso (no isAdmin genérico).",
     ],
     comandoTestDirecto: 'npx tsx --test "lib/actividad/**/*.test.ts"',
   },

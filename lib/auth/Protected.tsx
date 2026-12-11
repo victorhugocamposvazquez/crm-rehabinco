@@ -15,7 +15,8 @@ export function Protected({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [redirecting, setRedirecting] = useState(false);
-  const bloqueada = !!user && cargado && !rutaPermitida(pathname ?? "/", user.role, filas);
+  const bloqueada =
+    !!user && cargado && !rutaPermitida(pathname ?? "/", user.role, filas, user.actividadAcceso);
 
   useEffect(() => {
     if (isLoading) return;
@@ -25,9 +26,9 @@ export function Protected({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!cargado) return;
-    if (!rutaPermitida(pathname ?? "/", user.role, filas)) {
+    if (!rutaPermitida(pathname ?? "/", user.role, filas, user.actividadAcceso)) {
       setRedirecting(true);
-      router.replace(inicioPermitido(user.role, filas));
+      router.replace(inicioPermitido(user.role, filas, user.actividadAcceso));
       return;
     }
     setRedirecting(false);

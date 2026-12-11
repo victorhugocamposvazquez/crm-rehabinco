@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { permisoDeSesion } from "@/lib/auth/permiso-servidor";
-import { isAdmin, parseRole } from "@/lib/auth/roles";
+import { actividadAccesoDeSesion } from "@/lib/actividad/acceso-servidor";
 import { construirInforme } from "@/lib/actividad/informe";
 import { parsePeriodoActividad, ymdMadrid } from "@/lib/actividad/periodos";
 import { csvInforme } from "@/lib/actividad/export";
@@ -11,24 +10,18 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return Response.json({ ok: false, error: "No autenticado." }, { status: 401 });
-
-  const permitido = await permisoDeSesion("actividad");
-  if (!permitido) {
-    return Response.json({ ok: false, error: "No tienes acceso a Mi actividad." }, { status: 403 });
+  const sesion = await actividadAccesoDeSesion();
+  if (!sesion.userId) return Response.json({ ok: false, error: "No autenticado." }, { status: 401 });
+  if (!sesion.puedePropia) {
+    return Response.json({ ok: false, error: "No tienes acceso a informes de actividad." }, { status: 403 });
   }
 
+  const supabase = await createClient();
   const { data: perfil } = await supabase
     .from("profiles")
-    .select("id, role, nombre_completo")
-    .eq("id", user.id)
+    .select("id, role, nombre_completo, color")
+    .eq("id", sesion.userId)
     .maybeSingle();
-  const role = parseRole(perfil?.role);
-  const admin = isAdmin(role);
 
   const url = new URL(request.url);
   const periodo = parsePeriodoActividad(url.searchParams.get("periodo"));
@@ -36,15 +29,18 @@ export async function GET(request: Request) {
   const pedido = url.searchParams.get("userId");
   const formato = url.searchParams.get("format");
 
-  let userId = user.id;
-  let nombre = perfil?.nombre_completo ?? user.email ?? "Usuario";
-  let roleLabel = perfil?.role ?? role;
+  let userId = sesion.userId;
+  let nombre = perfil?.nombre_completo ?? "Usuario";
+  let roleLabel = perfil?.role ?? sesion.role ?? "comercial";
+  let color = (perfil as { color?: string } | null)?.color ?? "#3A6A82";
+  let propio = true;
 
-  if (pedido && pedido !== user.id) {
-    if (!admin) {
-      return Response.json({ ok: false, error: "Solo dirección puede ver otros perfiles." }, { status: 403 });
+  if (pedido && pedido !== sesion.userId) {
+    if (!sesion.puedeEquipo) {
+      return Response.json({ ok: false, error: "No puedes ver la actividad de otros perfiles." }, { status: 403 });
     }
     userId = pedido;
+    propio = false;
   }
 
   let db = supabase;
@@ -54,15 +50,16 @@ export async function GET(request: Request) {
     db = supabase;
   }
 
-  if (userId !== user.id) {
+  if (!propio) {
     const { data: otro } = await db
       .from("profiles")
-      .select("id, nombre_completo, role")
+      .select("id, nombre_completo, role, color")
       .eq("id", userId)
       .maybeSingle();
     if (!otro) return Response.json({ ok: false, error: "No encuentro ese perfil." }, { status: 404 });
     nombre = otro.nombre_completo ?? "Sin nombre";
     roleLabel = otro.role;
+    color = otro.color ?? "#3A6A82";
   }
 
   const informe = await construirInforme({
@@ -74,6 +71,13 @@ export async function GET(request: Request) {
     ancla,
   });
 
+  const payload = {
+    ...informe,
+    color,
+    propio,
+    etiquetaPerfil: propio ? `Tu perfil · ${nombre}` : `Perfil de ${nombre}`,
+  };
+
   if (formato === "csv") {
     const csv = csvInforme(informe);
     return new Response(csv, {
@@ -84,5 +88,5 @@ export async function GET(request: Request) {
     });
   }
 
-  return Response.json({ ok: true, informe });
+  return Response.json({ ok: true, informe: payload });
 }

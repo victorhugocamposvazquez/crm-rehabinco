@@ -1,6 +1,7 @@
 import { InformeTrabajoPanel } from "@/components/actividad/InformeTrabajo";
-import { isAdmin, parseRole } from "@/lib/auth/roles";
+import { actividadAccesoDeSesion } from "@/lib/actividad/acceso-servidor";
 import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -10,28 +11,52 @@ export default async function ActividadPage({
   searchParams: Promise<{ user?: string }>;
 }) {
   const params = await searchParams;
+  const sesion = await actividadAccesoDeSesion();
+  if (!sesion.userId) redirect("/login");
+  if (!sesion.puedePropia) redirect("/");
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: perfil } = user
-    ? await supabase.from("profiles").select("role, nombre_completo").eq("id", user.id).maybeSingle()
-    : { data: null };
-  const admin = isAdmin(parseRole(perfil?.role));
-  const userId = admin && params.user ? params.user : undefined;
+  const { data: propio } = await supabase
+    .from("profiles")
+    .select("nombre_completo, role, color")
+    .eq("id", sesion.userId)
+    .maybeSingle();
+
+  let userId: string | undefined;
   let titulo = "Mi actividad";
-  if (userId && userId !== user?.id) {
+  let nombre = propio?.nombre_completo?.trim() || "Tu perfil";
+  let role = String(propio?.role ?? sesion.role ?? "");
+  let color = propio?.color ?? "#3A6A82";
+  let propioFlag = true;
+
+  if (params.user && params.user !== sesion.userId) {
+    if (!sesion.puedeEquipo) redirect("/actividad");
+    userId = params.user;
     const { data: otro } = await supabase
       .from("profiles")
-      .select("nombre_completo")
+      .select("nombre_completo, role, color")
       .eq("id", userId)
       .maybeSingle();
-    titulo = `Actividad · ${otro?.nombre_completo?.trim() || "Perfil"}`;
+    nombre = otro?.nombre_completo?.trim() || "Perfil";
+    role = String(otro?.role ?? "");
+    color = otro?.color ?? "#3A6A82";
+    titulo = `Actividad de ${nombre}`;
+    propioFlag = false;
   }
 
   return (
     <div className="px-1 py-2 min-[820px]:px-0">
-      <InformeTrabajoPanel userId={userId} titulo={titulo} enlaceEquipo={admin} />
+      <InformeTrabajoPanel
+        userId={userId}
+        titulo={titulo}
+        enlaceEquipo={sesion.puedeEquipo}
+        perfil={{
+          nombre,
+          role,
+          color,
+          propio: propioFlag,
+        }}
+      />
     </div>
   );
 }

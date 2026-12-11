@@ -71,7 +71,7 @@ Para ir al archivo exacto en el primer turno, consulta **`docs/SUPPORT-ATLAS.md`
 
 ## 4. Las 12 Reglas e Invariantes Críticas (Trampas Históricas)
 
-1. **Permisos reales vs legacy:** Quien corta el acceso a rutas hoy es **`lib/auth/permisos.ts` (`rutaPermitida` + tabla `role_permisos`)**, NO las listas `*_BLOCKED_PREFIXES` de `lib/auth/roles.ts`. `superadmin` siempre entra a todo; `/settings/roles`, `/settings/papelera` y `/settings/soporte` son exclusivas de `superadmin`.
+1. **Permisos reales vs legacy:** Quien corta el acceso a rutas hoy es **`lib/auth/permisos.ts` (`rutaPermitida` + tabla `role_permisos`)**, NO las listas `*_BLOCKED_PREFIXES` de `lib/auth/roles.ts`. `superadmin` siempre entra a todo; `/settings/roles`, `/settings/papelera`, `/settings/actividad` y `/settings/soporte` son exclusivas de `superadmin`. El acceso a informes de teletrabajo lo corta además `profiles.actividad_acceso` (`ninguno`|`propia`|`equipo`).
 2. **Semántica de funciones RLS en SQL:**
    - `public.is_agente()` es **solo** `comercial`/`agente` (**NO incluye `admin` ni `superadmin`**).
    - `public.is_equipo()` incluye `superadmin`, `admin`, `comercial`, `agente` (**NO incluye `editor` ni `catastro_user`**).

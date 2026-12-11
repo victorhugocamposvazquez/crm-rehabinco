@@ -71,5 +71,5 @@ export function usePermisos() {
 export function useHrefsNav(variant: "desktop" | "mobile" | "top") {
   const { user } = useAuth();
   const { filas } = usePermisos();
-  return hrefsConPermisos(user?.role, variant, filas);
+  return hrefsConPermisos(user?.role, variant, filas, user?.actividadAcceso ?? "propia");
 }

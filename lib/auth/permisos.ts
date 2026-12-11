@@ -1,4 +1,9 @@
 import { navHrefsForRole, type Role } from "@/lib/auth/roles";
+import {
+  puedeVerActividadEquipo,
+  puedeVerActividadPropia,
+  type ActividadAcceso,
+} from "@/lib/actividad/acceso";
 
 export type PermisoId =
   | "hoy"
@@ -81,7 +86,7 @@ const HREF_PERMISO: Record<string, PermisoId> = {
   "/informes": "informes",
   "/actividad": "actividad",
   "/equipo/jornada": "jornada",
-  "/equipo/actividad": "jornada",
+  "/equipo/actividad": "actividad",
 };
 
 const RUTAS = (
@@ -150,7 +155,8 @@ export function activoDe(role: Role, id: PermisoId, filas: readonly FilaPermiso[
 export function hrefsConPermisos(
   role: Role | null | undefined,
   variant: "desktop" | "mobile" | "top",
-  filas: readonly FilaPermiso[] | null
+  filas: readonly FilaPermiso[] | null,
+  actividadAcceso: ActividadAcceso = "propia"
 ): string[] {
   const tiene = (id: PermisoId) => activoDe(role ?? "comercial", id, filas);
   const desktop = Object.entries(HREF_PERMISO)
@@ -159,6 +165,14 @@ export function hrefsConPermisos(
   const permitidos = new Set(desktop);
   permitidos.add("/settings");
   if (role === "marketing") permitidos.delete("/propiedades");
+  if (!puedeVerActividadPropia(actividadAcceso) || !tiene("actividad")) {
+    permitidos.delete("/actividad");
+    permitidos.delete("/equipo/actividad");
+  } else if (!puedeVerActividadEquipo(actividadAcceso)) {
+    permitidos.delete("/equipo/actividad");
+  } else {
+    permitidos.add("/equipo/actividad");
+  }
   if (variant === "desktop") {
     return [...permitidos];
   }
@@ -168,7 +182,12 @@ export function hrefsConPermisos(
   return variant === "mobile" ? [...fallback, "/settings"] : fallback;
 }
 
-export function rutaPermitida(pathname: string, role: Role | null | undefined, filas: readonly FilaPermiso[] | null): boolean {
+export function rutaPermitida(
+  pathname: string,
+  role: Role | null | undefined,
+  filas: readonly FilaPermiso[] | null,
+  actividadAcceso: ActividadAcceso = "propia"
+): boolean {
   if (role === "superadmin") return true;
   if (
     pathname === "/settings/roles" ||
@@ -176,7 +195,9 @@ export function rutaPermitida(pathname: string, role: Role | null | undefined, f
     pathname === "/settings/papelera" ||
     pathname.startsWith("/settings/papelera/") ||
     pathname === "/settings/soporte" ||
-    pathname.startsWith("/settings/soporte/")
+    pathname.startsWith("/settings/soporte/") ||
+    pathname === "/settings/actividad" ||
+    pathname.startsWith("/settings/actividad/")
   ) {
     return false;
   }
@@ -190,6 +211,12 @@ export function rutaPermitida(pathname: string, role: Role | null | undefined, f
   ) {
     return false;
   }
+  if (pathname === "/actividad" || pathname.startsWith("/actividad/")) {
+    return activoDe(role ?? "comercial", "actividad", filas) && puedeVerActividadPropia(actividadAcceso);
+  }
+  if (pathname === "/equipo/actividad" || pathname.startsWith("/equipo/actividad/")) {
+    return activoDe(role ?? "comercial", "actividad", filas) && puedeVerActividadEquipo(actividadAcceso);
+  }
   const regla = RUTAS.find((item) => (item.exacto ? pathname === item.prefijo : pathname === item.prefijo || pathname.startsWith(`${item.prefijo}/`)));
   if (!regla) return true;
   if (regla.prefijo === "/settings") return true;
@@ -197,8 +224,12 @@ export function rutaPermitida(pathname: string, role: Role | null | undefined, f
   return activoDe(role ?? "comercial", regla.permiso, filas);
 }
 
-export function inicioPermitido(role: Role | null | undefined, filas: readonly FilaPermiso[] | null): string {
-  const hrefs = hrefsConPermisos(role, "desktop", filas);
+export function inicioPermitido(
+  role: Role | null | undefined,
+  filas: readonly FilaPermiso[] | null,
+  actividadAcceso: ActividadAcceso = "propia"
+): string {
+  const hrefs = hrefsConPermisos(role, "desktop", filas, actividadAcceso);
   const preferido = role === "editor" ? "/presupuestos" : role === "catastro_user" ? "/catastro" : role === "marketing" ? "/estudio" : "/";
   if (hrefs.includes(preferido)) return preferido;
   return hrefs.find((href) => href !== "/settings") ?? "/settings";

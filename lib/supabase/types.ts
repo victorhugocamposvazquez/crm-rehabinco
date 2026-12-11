@@ -21,6 +21,7 @@ export interface Database {
           zona: string | null;
           token_extension: string | null;
           activo: boolean;
+          actividad_acceso: "ninguno" | "propia" | "equipo";
           created_at: string;
           updated_at: string;
         };
@@ -34,6 +35,7 @@ export interface Database {
           color?: string;
           zona?: string | null;
           activo?: boolean;
+          actividad_acceso?: "ninguno" | "propia" | "equipo";
         };
         Update: {
           email?: string | null;
@@ -45,6 +47,7 @@ export interface Database {
           zona?: string | null;
           token_extension?: string | null;
           activo?: boolean;
+          actividad_acceso?: "ninguno" | "propia" | "equipo";
           updated_at?: string;
         };
       };

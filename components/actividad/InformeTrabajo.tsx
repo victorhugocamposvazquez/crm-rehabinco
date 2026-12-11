@@ -7,7 +7,15 @@ import { formatoDuracion } from "@/lib/time/replay";
 import { etiquetasContadores } from "@/lib/actividad/acciones";
 import type { InformeTrabajo as Informe, PeriodoActividad } from "@/lib/actividad/tipos";
 import { ymdMadrid } from "@/lib/actividad/periodos";
+import { parseRole, roleLabel } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
+
+export type PerfilInforme = {
+  nombre: string;
+  role?: string;
+  color?: string;
+  propio?: boolean;
+};
 
 const PERIODOS: Array<{ id: PeriodoActividad; label: string }> = [
   { id: "dia", label: "Día" },
@@ -47,6 +55,7 @@ export function InformeTrabajoPanel({
   compact,
   periodoInicial = "semana",
   fechaInicial,
+  perfil,
 }: {
   userId?: string;
   titulo?: string;
@@ -54,6 +63,7 @@ export function InformeTrabajoPanel({
   compact?: boolean;
   periodoInicial?: PeriodoActividad;
   fechaInicial?: string;
+  perfil?: PerfilInforme;
 }) {
   const hoy = useMemo(() => ymdMadrid(), []);
   const [periodo, setPeriodo] = useState<PeriodoActividad>(periodoInicial);
@@ -115,12 +125,25 @@ export function InformeTrabajoPanel({
     ? contadores
     : contadores.filter((c) => (informe?.acciones[c.key] ?? 0) > 0);
 
+  const nombrePerfil = informe?.nombre || perfil?.nombre || "Perfil";
+  const rolePerfil = informe?.role || perfil?.role || "";
+  const colorPerfil = informe?.color || perfil?.color || "#3A6A82";
+  const propio = informe?.propio ?? perfil?.propio ?? !userId;
+  const etiqueta =
+    informe?.etiquetaPerfil ||
+    (propio ? `Tu perfil · ${nombrePerfil}` : `Estás viendo el perfil de ${nombrePerfil}`);
+  const iniciales = nombrePerfil
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+
   return (
     <div className={cn("w-full space-y-6", compact ? "max-w-none" : "mx-auto max-w-5xl")}>
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className={cn("font-semibold tracking-tight", compact ? "text-[18px]" : "text-[22px]")}>
-            {titulo ?? "Mi actividad"}
+            {titulo ?? (propio ? "Mi actividad" : `Actividad de ${nombrePerfil}`)}
           </h1>
           {!compact ? (
             <p className="mt-1 max-w-2xl text-[13px] text-[var(--text-2)]">
@@ -145,6 +168,34 @@ export function InformeTrabajoPanel({
           </a>
         </div>
       </header>
+
+      <div
+        className={cn(
+          "flex items-center gap-3 rounded-[14px] border px-4 py-3",
+          propio
+            ? "border-[var(--border)] bg-[var(--surface)]"
+            : "border-[var(--accent)]/35 bg-[var(--accent-soft,rgba(58,106,130,.08))]"
+        )}
+      >
+        <span
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white"
+          style={{ background: colorPerfil }}
+          aria-hidden
+        >
+          {iniciales || "?"}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--text-2)]">
+            {propio ? "Perfil en pantalla" : "Perfil que estás viendo"}
+          </p>
+          <p className="truncate text-[16px] font-semibold leading-tight">{nombrePerfil}</p>
+          <p className="text-[13px] text-[var(--text-2)]">
+            {roleLabel(parseRole(rolePerfil))}
+            {propio ? " · eres tú" : " · informe de otra persona"}
+          </p>
+          <p className="mt-0.5 text-[12px] font-medium text-[var(--foreground)]">{etiqueta}</p>
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {PERIODOS.map((p) => (
@@ -182,7 +233,7 @@ export function InformeTrabajoPanel({
       {informe ? (
         <>
           <p className="text-[12px] text-[var(--text-2)]">
-            {informe.nombre} · {informe.desde}
+            Periodo {informe.desde}
             {informe.hasta !== informe.desde ? ` → ${informe.hasta}` : ""} · {informe.avisoPrivacidad}
           </p>
 

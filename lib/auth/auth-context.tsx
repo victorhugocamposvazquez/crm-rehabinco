@@ -4,6 +4,7 @@ import * as React from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { parseRole, type Role } from "@/lib/auth/roles";
+import { resolverActividadAcceso, type ActividadAcceso } from "@/lib/actividad/acceso";
 
 export type { Role };
 
@@ -14,6 +15,7 @@ export interface AuthUser {
   nombre?: string | null;
   color?: string | null;
   activo: boolean;
+  actividadAcceso: ActividadAcceso;
 }
 
 interface AuthContextValue {
@@ -43,14 +45,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const getProfile = async (authUser: User): Promise<AuthUser | null> => {
-      let profile: { role?: string; nombre_completo?: string | null; color?: string | null; activo?: boolean } | null = null;
+      let profile: {
+        role?: string;
+        nombre_completo?: string | null;
+        color?: string | null;
+        activo?: boolean;
+        actividad_acceso?: string | null;
+      } | null = null;
       try {
         const { data } = await supabase
           .from("profiles")
-          .select("role, nombre_completo, color, activo")
+          .select("role, nombre_completo, color, activo, actividad_acceso")
           .eq("id", authUser.id)
           .single();
-        profile = data as { role?: string; nombre_completo?: string | null; color?: string | null; activo?: boolean } | null;
+        profile = data as {
+          role?: string;
+          nombre_completo?: string | null;
+          color?: string | null;
+          activo?: boolean;
+          actividad_acceso?: string | null;
+        } | null;
       } catch (error) {
         if (isAbortError(error)) {
           return null;
@@ -63,13 +77,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (profile?.role) {
+        const role = parseRole(profile.role);
         return {
           id: authUser.id,
           email: authUser.email ?? "",
-          role: parseRole(profile.role),
+          role,
           nombre: profile.nombre_completo,
           color: profile.color,
           activo: profile.activo !== false,
+          actividadAcceso: resolverActividadAcceso(role, profile.actividad_acceso),
         };
       }
 
@@ -94,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: authUser.email ?? "",
           role: "comercial",
           activo: true,
+          actividadAcceso: "propia",
         };
       }
 
@@ -102,6 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: authUser.email ?? "",
         role: "comercial",
         activo: true,
+        actividadAcceso: "propia",
       };
     };
 

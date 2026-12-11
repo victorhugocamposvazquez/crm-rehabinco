@@ -99,6 +99,9 @@ export type InformeTrabajo = {
   userId: string;
   nombre: string;
   role: string;
+  color?: string;
+  propio?: boolean;
+  etiquetaPerfil?: string;
   periodo: PeriodoActividad;
   desde: string;
   hasta: string;

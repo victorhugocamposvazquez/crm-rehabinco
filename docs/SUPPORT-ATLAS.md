@@ -125,12 +125,12 @@ Antes de modificar una sola línea, comprueba si el síntoma del ticket encaja e
 - **Test directo:** `npx tsx --test "lib/time/**/*.test.ts"`
 
 ### `actividad` — Informes de trabajo / teletrabajo (`/actividad`, `/equipo/actividad`)
-- **UI:** `app/(dashboard)/actividad/page.tsx`, `app/(dashboard)/equipo/actividad/page.tsx`, `components/actividad/**` (detalle de equipo en `Sheet` lateral).
+- **UI:** `app/(dashboard)/actividad/page.tsx`, `app/(dashboard)/equipo/actividad/page.tsx`, `components/actividad/**` (detalle en `Sheet` lateral con cabecera de perfil).
 - **Lógica / API:** `lib/actividad/**`, `app/api/actividad/{informe,equipo,heartbeat,evento}/route.ts`, `app/api/cron/actividad/route.ts`
-- **Tablas:** `crm_uso_heartbeat`, `crm_uso_diario`, `crm_uso_evento` (+ reutiliza `fichaje_punches` y acciones por dominio).
-- **Cliente:** `useActividadHeartbeat` + `useActividadTracker` (formularios, fetch write, clics de acción, navegación) en `AppShell`.
-- **Permisos:** zona `actividad` (propia); `/equipo/actividad` solo admin/superadmin (`jornada` + hard-check `isAdmin`).
-- **Invariantes:** heartbeat ligero (path + focused); eventos cliente anti-spam 3s; no sustituye el fichaje legal; no captura apps externas.
+- **Tablas:** `crm_uso_heartbeat`, `crm_uso_diario`, `crm_uso_evento`; `profiles.actividad_acceso` (`ninguno`|`propia`|`equipo`).
+- **Cliente:** `useActividadHeartbeat` + `useActividadTracker` en `AppShell`.
+- **Permisos:** backoffice superadmin `/settings/actividad` por perfil; zona `role_permisos.actividad` también requerida. Superadmin siempre equipo.
+- **Invariantes:** heartbeat ligero; eventos anti-spam 3s; no sustituye fichaje legal; no captura apps externas.
 - **Test directo:** `npx tsx --test "lib/actividad/**/*.test.ts"`
 
 ### `informes` — Estadísticas y Ranking (`/informes`)

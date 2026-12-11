@@ -182,10 +182,16 @@ export function EquipoActividadPanel() {
           <div className="flex h-full flex-col overflow-y-auto px-4 pb-8 pt-5 pr-12 min-[820px]:px-6">
             <InformeTrabajoPanel
               userId={detalle.userId}
-              titulo={detalle.nombre}
+              titulo={`Actividad de ${detalle.nombre}`}
               compact
               periodoInicial={periodo}
               fechaInicial={fecha}
+              perfil={{
+                nombre: detalle.nombre,
+                role: detalle.role,
+                color: detalle.color,
+                propio: false,
+              }}
             />
           </div>
         ) : null}
