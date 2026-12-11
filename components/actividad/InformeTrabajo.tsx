@@ -182,6 +182,12 @@ export function InformeTrabajoPanel({
                 label="Última"
                 value={informe.sesion.ultimaAt ? hora(informe.sesion.ultimaAt) : "—"}
               />
+              {informe.sesion.heartbeats === 0 ? (
+                <p className="mt-2 text-[12px] text-[var(--text-2)]">
+                  Sin señales de pestaña en este periodo. En días anteriores al arranque del
+                  registro solo se recuperan fichaje y acciones del CRM.
+                </p>
+              ) : null}
             </Bloque>
             <Bloque titulo="Uso del CRM">
               <Dato label="Total acciones" value={String(informe.totalAcciones)} />
