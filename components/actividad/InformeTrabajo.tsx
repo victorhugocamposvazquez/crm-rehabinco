@@ -7,6 +7,7 @@ import { formatoDuracion } from "@/lib/time/replay";
 import { etiquetasContadores } from "@/lib/actividad/acciones";
 import type { InformeTrabajo as Informe, PeriodoActividad } from "@/lib/actividad/tipos";
 import { ymdMadrid } from "@/lib/actividad/periodos";
+import { cn } from "@/lib/utils";
 
 const PERIODOS: Array<{ id: PeriodoActividad; label: string }> = [
   { id: "dia", label: "Día" },
@@ -29,21 +30,46 @@ function hora(iso: string) {
   });
 }
 
+function fechaHora(iso: string) {
+  return new Date(iso).toLocaleString("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function InformeTrabajoPanel({
   userId,
   titulo,
   enlaceEquipo,
+  compact,
+  periodoInicial = "semana",
+  fechaInicial,
 }: {
   userId?: string;
   titulo?: string;
   enlaceEquipo?: boolean;
+  compact?: boolean;
+  periodoInicial?: PeriodoActividad;
+  fechaInicial?: string;
 }) {
   const hoy = useMemo(() => ymdMadrid(), []);
-  const [periodo, setPeriodo] = useState<PeriodoActividad>("dia");
-  const [fecha, setFecha] = useState(hoy);
+  const [periodo, setPeriodo] = useState<PeriodoActividad>(periodoInicial);
+  const [fecha, setFecha] = useState(fechaInicial ?? hoy);
   const [informe, setInforme] = useState<Informe | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [mostrarCeros, setMostrarCeros] = useState(false);
+
+  useEffect(() => {
+    setPeriodo(periodoInicial);
+  }, [periodoInicial]);
+
+  useEffect(() => {
+    if (fechaInicial) setFecha(fechaInicial);
+  }, [fechaInicial]);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -84,14 +110,23 @@ export function InformeTrabajoPanel({
     return `/api/actividad/informe?${qs}`;
   }, [periodo, fecha, userId]);
 
+  const contadores = etiquetasContadores();
+  const visibles = mostrarCeros
+    ? contadores
+    : contadores.filter((c) => (informe?.acciones[c.key] ?? 0) > 0);
+
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className={cn("w-full space-y-6", compact ? "max-w-none" : "mx-auto max-w-5xl")}>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">{titulo ?? "Mi actividad"}</h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-[var(--text-2)]">
-            Jornada, teletrabajo y uso del CRM. Se registra la pestaña abierta; no otras apps.
-          </p>
+          <h1 className={cn("font-semibold tracking-tight", compact ? "text-[18px]" : "text-[22px]")}>
+            {titulo ?? "Mi actividad"}
+          </h1>
+          {!compact ? (
+            <p className="mt-1 max-w-2xl text-[13px] text-[var(--text-2)]">
+              Jornada, teletrabajo, formularios, guardados y uso del CRM. Se registra la pestaña abierta; no otras apps.
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {enlaceEquipo ? (
@@ -161,7 +196,7 @@ export function InformeTrabajoPanel({
             </ul>
           ) : null}
 
-          <section className="grid gap-4 min-[820px]:grid-cols-3">
+          <section className={cn("grid gap-4", compact ? "grid-cols-1" : "min-[820px]:grid-cols-3")}>
             <Bloque titulo="Jornada">
               <Dato label="Efectivas" value={formatoDuracion(informe.jornada.efectivasMs)} />
               <Dato label="Previstas" value={formatoDuracion(informe.jornada.previstasMs)} />
@@ -184,39 +219,77 @@ export function InformeTrabajoPanel({
               />
               {informe.sesion.heartbeats === 0 ? (
                 <p className="mt-2 text-[12px] text-[var(--text-2)]">
-                  Sin señales de pestaña en este periodo. En días anteriores al arranque del
-                  registro solo se recuperan fichaje y acciones del CRM.
+                  Sin señales de pestaña en este periodo. En días anteriores al arranque del registro solo se
+                  recuperan fichaje y acciones del CRM.
                 </p>
               ) : null}
             </Bloque>
             <Bloque titulo="Uso del CRM">
               <Dato label="Total acciones" value={String(informe.totalAcciones)} />
-              {etiquetasContadores()
-                .filter((c) => informe.acciones[c.key] > 0)
-                .slice(0, 8)
-                .map((c) => (
-                  <Dato key={c.key} label={c.label} value={String(informe.acciones[c.key])} />
-                ))}
-              {informe.totalAcciones === 0 ? (
-                <p className="text-[13px] text-[var(--text-2)]">Sin acciones en este periodo.</p>
-              ) : null}
+              <p className="pt-1 text-[12px] text-[var(--text-2)]">
+                Incluye formularios, guardados, clics de acción y registros en tablas del CRM.
+              </p>
             </Bloque>
           </section>
 
-          {periodo === "dia" && informe.timeline.length > 0 ? (
+          <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold">Detalle de acciones</h2>
+              <button
+                type="button"
+                onClick={() => setMostrarCeros((v) => !v)}
+                className="text-[12px] font-semibold text-[var(--text-2)] underline-offset-2 hover:underline"
+              >
+                {mostrarCeros ? "Ocultar ceros" : "Mostrar todas las métricas"}
+              </button>
+            </div>
+            {visibles.length === 0 ? (
+              <p className="text-[13px] text-[var(--text-2)]">
+                Sin acciones en este periodo. Prueba semana/mes, o trabaja en el CRM: a partir de ahora se
+                registran formularios, guardados y navegación.
+              </p>
+            ) : (
+              <dl className="grid gap-2 min-[520px]:grid-cols-2">
+                {visibles.map((c) => (
+                  <Dato key={c.key} label={c.label} value={String(informe.acciones[c.key])} />
+                ))}
+              </dl>
+            )}
+          </section>
+
+          {informe.timeline.length > 0 ? (
             <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <h2 className="mb-3 text-[15px] font-semibold">Timeline del día</h2>
-              <ul className="space-y-2">
+              <h2 className="mb-3 text-[15px] font-semibold">
+                {periodo === "dia" ? "Timeline del día" : "Timeline reciente"}
+              </h2>
+              <ul className="max-h-[28rem] space-y-2 overflow-y-auto">
                 {informe.timeline.map((ev, i) => (
                   <li key={`${ev.at}-${i}`} className="flex gap-3 text-[13px]">
-                    <span className="w-12 shrink-0 tabular-nums text-[var(--text-2)]">{hora(ev.at)}</span>
-                    <span className="font-semibold">{ev.etiqueta}</span>
+                    <span className="w-[4.5rem] shrink-0 tabular-nums text-[var(--text-2)]">
+                      {periodo === "dia" ? hora(ev.at) : fechaHora(ev.at)}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 font-semibold",
+                        ev.tipo === "formulario" || ev.tipo === "guardado" ? "text-[var(--accent)]" : ""
+                      )}
+                    >
+                      {ev.etiqueta}
+                    </span>
                     {ev.detalle ? <span className="truncate text-[var(--text-2)]">{ev.detalle}</span> : null}
                   </li>
                 ))}
               </ul>
             </section>
-          ) : null}
+          ) : (
+            <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-4">
+              <h2 className="mb-2 text-[15px] font-semibold">Timeline</h2>
+              <p className="text-[13px] text-[var(--text-2)]">
+                Aún no hay eventos en este periodo. Al usar el CRM aparecerán fichajes, formularios, guardados
+                y actividad registrada.
+              </p>
+            </section>
+          )}
         </>
       ) : null}
     </div>

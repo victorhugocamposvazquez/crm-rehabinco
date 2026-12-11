@@ -306,6 +306,32 @@ export interface Database {
           updated_at?: string;
         };
       };
+      crm_uso_evento: {
+        Row: {
+          id: string;
+          user_id: string;
+          at: string;
+          tipo: string;
+          path: string;
+          detalle: string | null;
+          meta: Json;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          at?: string;
+          tipo: string;
+          path?: string;
+          detalle?: string | null;
+          meta?: Json;
+        };
+        Update: {
+          tipo?: string;
+          path?: string;
+          detalle?: string | null;
+          meta?: Json;
+        };
+      };
       creatividades: {
         Row: {
           id: string;

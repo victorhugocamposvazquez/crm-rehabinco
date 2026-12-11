@@ -125,11 +125,12 @@ Antes de modificar una sola línea, comprueba si el síntoma del ticket encaja e
 - **Test directo:** `npx tsx --test "lib/time/**/*.test.ts"`
 
 ### `actividad` — Informes de trabajo / teletrabajo (`/actividad`, `/equipo/actividad`)
-- **UI:** `app/(dashboard)/actividad/page.tsx`, `app/(dashboard)/equipo/actividad/page.tsx`, `components/actividad/**`
-- **Lógica / API:** `lib/actividad/**`, `app/api/actividad/{informe,equipo,heartbeat}/route.ts`, `app/api/cron/actividad/route.ts`
-- **Tablas:** `crm_uso_heartbeat`, `crm_uso_diario` (+ reutiliza `fichaje_punches` y acciones por dominio).
+- **UI:** `app/(dashboard)/actividad/page.tsx`, `app/(dashboard)/equipo/actividad/page.tsx`, `components/actividad/**` (detalle de equipo en `Sheet` lateral).
+- **Lógica / API:** `lib/actividad/**`, `app/api/actividad/{informe,equipo,heartbeat,evento}/route.ts`, `app/api/cron/actividad/route.ts`
+- **Tablas:** `crm_uso_heartbeat`, `crm_uso_diario`, `crm_uso_evento` (+ reutiliza `fichaje_punches` y acciones por dominio).
+- **Cliente:** `useActividadHeartbeat` + `useActividadTracker` (formularios, fetch write, clics de acción, navegación) en `AppShell`.
 - **Permisos:** zona `actividad` (propia); `/equipo/actividad` solo admin/superadmin (`jornada` + hard-check `isAdmin`).
-- **Invariantes:** heartbeat ligero (path + focused); no sustituye el fichaje legal; no captura apps externas.
+- **Invariantes:** heartbeat ligero (path + focused); eventos cliente anti-spam 3s; no sustituye el fichaje legal; no captura apps externas.
 - **Test directo:** `npx tsx --test "lib/actividad/**/*.test.ts"`
 
 ### `informes` — Estadísticas y Ranking (`/informes`)

@@ -20,6 +20,7 @@ import { usePermisos } from "@/lib/auth/permisos-context";
 import { esNuevoHoyCaptacion } from "@/lib/captacion/brightdata/fecha-portal";
 import { bandejaDeTarea } from "@/lib/tareas/tareas";
 import { useActividadHeartbeat } from "@/components/actividad/useActividadHeartbeat";
+import { useActividadTracker } from "@/components/actividad/useActividadTracker";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -33,6 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { tiene } = usePermisos();
   const [badges, setBadges] = useState<Record<string, number>>({});
   useActividadHeartbeat(!!user);
+  useActividadTracker(!!user);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;

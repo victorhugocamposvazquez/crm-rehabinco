@@ -13,14 +13,24 @@ export type ContadoresAcciones = {
   inmuebles: number;
   demandas: number;
   catastro: number;
+  busquedas_catastro: number;
+  zonas_catastro: number;
   encargos: number;
   portales: number;
   valoraciones: number;
   documentos: number;
+  fotos_subidas: number;
+  docs_inmueble: number;
   presupuestos: number;
   facturas: number;
   creatividades: number;
+  revisiones_estudio: number;
   soporte: number;
+  formularios: number;
+  guardados: number;
+  /** Navegación, clics de acción y otros eventos cliente (sin formularios/guardados). */
+  eventos_cliente: number;
+  fichajes: number;
 };
 
 export const CONTADORES_CERO: ContadoresAcciones = {
@@ -34,21 +44,31 @@ export const CONTADORES_CERO: ContadoresAcciones = {
   inmuebles: 0,
   demandas: 0,
   catastro: 0,
+  busquedas_catastro: 0,
+  zonas_catastro: 0,
   encargos: 0,
   portales: 0,
   valoraciones: 0,
   documentos: 0,
+  fotos_subidas: 0,
+  docs_inmueble: 0,
   presupuestos: 0,
   facturas: 0,
   creatividades: 0,
+  revisiones_estudio: 0,
   soporte: 0,
+  formularios: 0,
+  guardados: 0,
+  eventos_cliente: 0,
+  fichajes: 0,
 };
 
 export type EventoTimeline = {
   at: string;
-  tipo: "fichaje" | "crm" | "sesion";
+  tipo: "fichaje" | "crm" | "sesion" | "formulario" | "guardado" | "evento";
   etiqueta: string;
   detalle?: string;
+  path?: string;
 };
 
 export type AlertaActividad = {
@@ -105,4 +125,4 @@ export type FilaEquipoActividad = {
 };
 
 export const AVISO_PRIVACIDAD =
-  "Se registra el uso del CRM y los minutos con la pestaña abierta. No se controlan otras apps ni el escritorio.";
+  "Se registra el uso del CRM (acciones, formularios y pestaña abierta). No se controlan otras apps ni el escritorio.";

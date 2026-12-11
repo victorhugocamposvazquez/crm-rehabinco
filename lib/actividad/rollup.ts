@@ -46,7 +46,7 @@ async function guardarDia(
   nowIso: string
 ) {
   const rango = rangoPeriodo("dia", fecha, fechaMadrid(nowIso));
-  const end = fecha === fechaMadrid(nowIso) ? nowIso : `${fecha}T23:59:59.999+02:00`;
+  const end = fecha === fechaMadrid(nowIso) ? nowIso : new Date(rango.hastaIsoExcl).toISOString();
   const replay = replayDia(punches, end);
   const { primeraAt, ultimaAt } = extremaHeartbeats(beats);
   const acciones = await contarAccionesUsuario(db, userId, rango.desdeIso, rango.hastaIsoExcl);

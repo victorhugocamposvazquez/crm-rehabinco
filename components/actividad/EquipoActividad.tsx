@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { formatoDuracion } from "@/lib/time/replay";
 import type { FilaEquipoActividad, PeriodoActividad } from "@/lib/actividad/tipos";
 import { ymdMadrid } from "@/lib/actividad/periodos";
+import { Sheet } from "@/components/ui/sheet";
+import { InformeTrabajoPanel } from "@/components/actividad/InformeTrabajo";
 
 const PERIODOS: Array<{ id: PeriodoActividad; label: string }> = [
   { id: "dia", label: "Día" },
@@ -22,11 +23,12 @@ function anclaPara(periodo: PeriodoActividad, fecha: string): string {
 
 export function EquipoActividadPanel() {
   const hoy = useMemo(() => ymdMadrid(), []);
-  const [periodo, setPeriodo] = useState<PeriodoActividad>("dia");
+  const [periodo, setPeriodo] = useState<PeriodoActividad>("semana");
   const [fecha, setFecha] = useState(hoy);
   const [filas, setFilas] = useState<FilaEquipoActividad[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [detalle, setDetalle] = useState<FilaEquipoActividad | null>(null);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -61,7 +63,7 @@ export function EquipoActividadPanel() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Actividad del equipo</h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[var(--text-2)]">
-            Horas fichadas, teletrabajo, minutos en el CRM y acciones. Abre cada perfil para el detalle.
+            Horas fichadas, teletrabajo, minutos en el CRM y acciones. Abre cada perfil en el panel lateral.
           </p>
         </div>
         <a
@@ -119,7 +121,11 @@ export function EquipoActividadPanel() {
             </thead>
             <tbody>
               {filas.map((f) => (
-                <tr key={f.userId} className="border-b border-[var(--border)] last:border-0">
+                <tr
+                  key={f.userId}
+                  className="cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-soft)]"
+                  onClick={() => setDetalle(f)}
+                >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span
@@ -144,12 +150,16 @@ export function EquipoActividadPanel() {
                   <td className="px-4 py-3 tabular-nums">{f.totalAcciones}</td>
                   <td className="px-4 py-3 tabular-nums">{f.alertas || "—"}</td>
                   <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/actividad?user=${f.userId}`}
+                    <button
+                      type="button"
                       className="font-semibold text-[var(--foreground)] underline-offset-2 hover:underline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetalle(f);
+                      }}
                     >
                       Ver
-                    </Link>
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -160,6 +170,26 @@ export function EquipoActividadPanel() {
           ) : null}
         </div>
       ) : null}
+
+      <Sheet
+        open={Boolean(detalle)}
+        onOpenChange={(open) => !open && setDetalle(null)}
+        variant="side"
+        side="right"
+        showCloseButton
+      >
+        {detalle ? (
+          <div className="flex h-full flex-col overflow-y-auto px-4 pb-8 pt-5 pr-12 min-[820px]:px-6">
+            <InformeTrabajoPanel
+              userId={detalle.userId}
+              titulo={detalle.nombre}
+              compact
+              periodoInicial={periodo}
+              fechaInicial={fecha}
+            />
+          </div>
+        ) : null}
+      </Sheet>
     </div>
   );
 }

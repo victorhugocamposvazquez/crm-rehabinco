@@ -42,13 +42,25 @@ export type RangoPeriodo = {
   hastaIsoExcl: string;
 };
 
+/** Offset de Madrid ese día civil (GMT+1 / GMT+2). */
+function offsetMadrid(ymd: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ,
+    timeZoneName: "longOffset",
+  }).formatToParts(mediodiaUtc(ymd));
+  const raw = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT+01:00";
+  const m = raw.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/i);
+  if (!m) return "+01:00";
+  return `${m[1]}${String(m[2]).padStart(2, "0")}:${m[3] ?? "00"}`;
+}
+
 function inicioDiaMadridIso(ymd: string): string {
-  // Offset fijo aproximado; las queries usan rango amplio y luego filtran por fechaMadrid.
-  return `${ymd}T00:00:00+01:00`;
+  return `${ymd}T00:00:00${offsetMadrid(ymd)}`;
 }
 
 function inicioDiaSiguienteIso(ymd: string): string {
-  return inicioDiaMadridIso(addDaysYmd(ymd, 1));
+  const next = addDaysYmd(ymd, 1);
+  return `${next}T00:00:00${offsetMadrid(next)}`;
 }
 
 /**

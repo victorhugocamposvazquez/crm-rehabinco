@@ -27,7 +27,7 @@ const ORDINARY_DAY_MS = 8 * 60 * 60 * 1000;
 
 function finDiaIso(ymd: string, nowIso: string, hoy: string): string {
   if (ymd === hoy) return nowIso;
-  return `${ymd}T23:59:59.999+02:00`;
+  return rangoPeriodo("dia", ymd, hoy).hastaIsoExcl;
 }
 
 export function resumenJornadaDePunches(
@@ -106,6 +106,7 @@ export function alertasInforme(input: {
   jornada: ResumenJornada;
   sesion: ResumenSesion;
   totalAcciones: number;
+  accionesCrmSinFichaje: number;
   beats: HeartbeatFila[];
   punchesHoy: Punch[];
   nowIso: string;
@@ -118,7 +119,7 @@ export function alertasInforme(input: {
   for (const d of input.jornada.overNineDays) {
     out.push({ codigo: "mas_de_9h", mensaje: `Más de 9 h efectivas el ${d}.` });
   }
-  if (input.esDia && input.jornada.daysWithWork > 0 && input.totalAcciones === 0 && input.sesion.minutosActivos < 5) {
+  if (input.esDia && input.jornada.daysWithWork > 0 && input.accionesCrmSinFichaje === 0 && input.sesion.minutosActivos < 5) {
     out.push({
       codigo: "fichado_sin_acciones",
       mensaje: "Hay jornada fichada pero casi no hay uso del CRM en el periodo.",
@@ -206,19 +207,17 @@ export async function construirInforme(input: {
     jornada,
     sesion,
     totalAcciones: total,
+    accionesCrmSinFichaje: Math.max(0, total - (acciones.fichajes ?? 0)),
     beats,
     punchesHoy,
     nowIso,
     esDia: rango.periodo === "dia",
   });
 
-  let timeline: EventoTimeline[] = [];
-  if (rango.periodo === "dia") {
-    const crm = await timelineAccionesDia(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl);
-    timeline = [...timelineFichaje(punches), ...timelineSesion(beats), ...crm].sort((a, b) =>
-      b.at.localeCompare(a.at)
-    );
-  }
+  const crm = await timelineAccionesDia(input.db, input.userId, rango.desdeIso, rango.hastaIsoExcl);
+  const timeline: EventoTimeline[] = [...timelineFichaje(punches), ...timelineSesion(beats), ...crm].sort((a, b) =>
+    b.at.localeCompare(a.at)
+  );
 
   return {
     userId: input.userId,
